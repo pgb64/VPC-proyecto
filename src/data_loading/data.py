@@ -1,0 +1,144 @@
+# Define imports
+import os
+import cv2 as cv
+import numpy as np
+
+
+
+class DataLoading():
+    """ 
+    
+        Class aimed to contain dataloading functionalities
+    
+    """
+
+    @staticmethod
+    def check_dir_existance(path:list[str], info:bool = False)->bool:
+        """
+            Function aimed to check path existance
+
+            Params:
+                path(list[str]):
+                    The sources to check
+                info(bool):
+                    Check to activate debug info
+            
+            Returns:
+                flag(bool):
+                    Bool representing path existance
+        """
+
+        # Check path
+        flag = os.path.exists(path = path)
+
+        # Info display
+        if info:
+            print(f"(check_dir) Path ({path}):{'exists' if flag else 'does not exist'}")
+
+        return flag
+
+    @staticmethod
+    def create_path(c_name:list[str])->str:
+        """     
+            Function aimed to compose a path 
+            given some input str
+
+            Params:
+                c_name(list(str)):
+                    The composable path name
+            Returns:
+                composed_path(str):
+                    The composed path 
+        """
+
+        # Compose the path
+        composed_path = os.path.join(*c_name)
+        return composed_path
+
+    @staticmethod
+    def load_data(folder:str, size:int, config:dict = {}, info:bool = False)->list[np.ndarray]:
+
+        """
+            Function aimed to load data
+            given some configuration
+
+            Params:
+                folder(str):
+                    The already checked folder
+                    where data is stored
+                size(int):
+                    The amount of images to load
+                config(dict):
+                    The configuration dict for 
+                    loading
+                info(bool):
+                    Debug about image acquisition
+            Returns:
+                data_list(list[np.ndarray]):
+                    The list of loaded arrays
+        """
+
+        # Define empty list
+        data_list = []
+
+        # Retrieve dir
+        all_data = sorted(list(os.scandir(folder)), key = lambda x: x.name)[:size]
+    
+        # Load daa 
+        loaded_data = [cv.imread(filename = data, **config) for data in all_data]
+
+        # Info check 
+        if info:
+            for i, (img, data) in enumerate(zip(loaded_data, all_data)):
+                print(f'(img_load) IMG({data.name}) --> {img.shape}')
+            print()
+        return loaded_data
+
+    @staticmethod
+    def img_acquisitiion(base_path:str, img_config:dict, index:int = None, debug:bool = False)->tuple[list[np.ndarray]]:
+        """ 
+            Function aimed to load images as an 
+            array-like collection
+
+            Params:
+                base_path(str):
+                    The base path where images are stored
+                img_config(dict):
+                    The img loading config
+                debug(bool):
+                    Marker to display debug messages
+                index(int):
+                    The index to retrieve
+
+            Returns:
+                A tuple of:
+                loaded_masks(list(np.ndarray)):
+                    The list of loaded masks
+                loaded_imgs(list(np.ndarray)):
+                    The list of loaded imagess
+        
+        """
+        # Build folders
+        img_folder = DataLoading.create_path(c_name = [DataLoading.base_path, 'images'])
+        mask_folder = DataLoading.create_path(c_name = [base_path, 'masks'])
+
+        # Check dirs existance
+        flag = (DataLoading.check_dir_existance(path = img_folder, info = debug) and  
+                DataLoading.check_dir_existance(path = mask_folder, info = debug)
+        )
+        if not flag:
+            return None
+
+        # Load the imgs
+        loaded_imgs = DataLoading.load_data(folder = img_folder, **img_config, info = True)
+        print(f'(img_acq) Size of the loaded imgs:{len(loaded_imgs)}\n')
+
+        # Load the masks
+        loaded_masks = DataLoading.load_data(folder = mask_folder,  **img_config, info = True)
+        print(f'(img_acq) Size of the loaded masks:{len(loaded_masks)}\n')
+
+        if index is not None:
+            # Check index values
+            index = min(max(0, index), len(loaded_imgs)-1)
+            return [loaded_imgs[index]], [loaded_masks[index]]
+        return loaded_imgs, loaded_masks
