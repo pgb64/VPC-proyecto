@@ -1,0 +1,190 @@
+# Basic imports
+import os
+import cv2 as cv
+import numpy as np
+from pathlib import Path
+
+# Get masks path
+root = Path.cwd().parents[1]
+MASK_DIR = os.path.join(root, "dataset/masks")
+
+GREEN = [0, 255, 0]
+RED = [255, 0, 0]
+BLUE = [0, 0, 255]
+
+
+class Metrics:
+    def normalize(self, imgs: np.ndarray) -> np.ndarray:
+        """  
+            Function aimed to normalize data
+
+            Params:
+                imgs(np.ndarray):
+                    The input images
+            Returns:
+                output(np.ndarray):
+                    The normalized images
+        """
+        if imgs.ndim == 4:
+            imgs = imgs.max(axis=1)
+        return (imgs > 0).astype(np.uint8)
+
+
+    def compare(self, preds: np.ndarray, gts: np.ndarray) -> tuple[dict[str, np.ndarray], np.ndarray]:
+        """  
+            Function aimed to compare predictions 
+            and ground truths
+
+            Params:
+                preds(np.ndarray):
+                    The predicted mask (b, h, w)
+                gts(np.ndarray):
+                    The ground truth mask (b, h, w)
+            Returns:
+                A tuple of:
+                    - comps(np.ndarray):
+                        The colored image
+                    - count(dict):
+                        The dictionary of counts
+
+        
+        """
+        # Compute cf matrix metrics -> (b, h, w)
+        tp = (preds == 1) & (gts == 1)
+        fp = (preds == 1) & (gts == 0)
+        fn = (preds == 0) & (gts == 1)
+        tn = (preds == 0) & (gts == 0)
+
+        # Define coloring -> (b, h, w) --> (b, h, w, c)
+        comps = np.zeros((*gts.shape, 3), dtype = np.uint8)
+        comps[tp] = GREEN
+        comps[fp] = RED
+        comps[fn] = BLUE
+
+        # Get counts: each val is (N, )
+        counts = {k: v.sum(axis=(1, 2)) for k, v in {"tp": tp, "tn": tn, "fp": fp, "fn": fn}.items()}
+        return counts, comps
+
+    def scores(self, tp: np.ndarray, tn: np.ndarray, fp: np.ndarray, fn: np.ndarray) -> dict[str, float]:
+        """  
+            Function aimed to get scores from data
+
+            Params:
+                tp(np.ndarray):
+                    The array of True positives (N, )
+                tn(np.ndarray):
+                    The array of True negatives (N, )
+                fp(np.ndarray):
+                    The array of False positives (N, )
+                fn(np.ndarray):
+                    The array of False negatives (N, )
+            Returns:
+                results(dict(str, float)):
+                    The dict containing metrics 
+                    values
+
+                                
+        """
+        # Compute acc (tp + tn)/(tp  + tn +fp +fn)
+        acc = (tp + tn) / (tp + tn + fp + fn)
+
+        # Compute precision (tp)/(tp + fp)
+        precision = np.divide(tp, tp + fp)
+
+        # Compute precision (tp)/(tp   + fp)
+        recall = np.divide(tp, tp + fn)
+
+        # Compute f1 (2*p*r)/(p + r)
+        f1 = np.divide(2 * precision * recall, precision + recall)
+
+        # Use mean reduction
+        results = {k: round(float(v.mean()), 3)
+                for k, v in {"acc": acc, "precision": precision, "recall": recall, "f1": f1}.items()}
+        return results
+
+    
+    def save_colored_image(self, comps: np.ndarray, folder: str) -> None:
+        """
+            Function aimed to save the colored image 
+            created before
+
+            Params:
+                comps(np.ndarray):
+                    The colored arrays (b, h, w, ch)
+                folder(str):
+                    The target folder
+        """
+        # Store each image as BGR
+        for i in range(len(comps)):
+            cv.imwrite(f"{folder}/img_{i:03d}.png", cv.cvtColor(comps[i], cv.COLOR_RGB2BGR))
+
+    def save_csv(self, result: dict[str, float], name: str, csv_path: str) -> None:
+        """  
+            Function aimed to save results as csvs
+            
+            Params:
+                result(dict(str, float)):
+                    The dictionary of results
+                name(str):
+                    The name of the file
+                csv_path(str):
+                    The csv path
+            Returns:
+                None:
+                    No value is returned
+        
+        """
+        with open(csv_path, "a+") as f:
+            # Locate pointer in row one
+            f.seek(0)
+            # Check emptyness
+            if f.read() == "":
+                # Write colnnames
+                f.write("config," + ",".join(result.keys()) + "\n")
+            # Write instances
+            f.write(name + "," + ",".join(str(v) for v in result.values()) + "\n")
+
+
+
+    def evaluate(self, predictions: list[np.ndarray], masks:list[np.ndarray], 
+                 csv: tuple[str, str] = None, save_dir: str  = None) -> dict[str, float]:
+        """  
+            Function aimed to evaluate predictions
+
+            Params:
+                predictions(list(np.ndarray)):
+                    The list of predictions 
+                masks(list(np.ndarray)):
+                    The list of masks
+                csv(tuple(str, str)):
+                    The tuple of csv path and name
+                save_dir(str):
+                    The path to save data at
+                    Default value is None
+            Returns:
+ 
+        """
+        # Normalize masks
+        preds = self.normalize(np.array(predictions))
+        gts = self.normalize(np.array(masks))
+
+        # Info prints
+        print(f'(metrics) Aspect of predicted masks:({preds.shape})')
+        print(f'(metrics) Aspect of gt masks:({gts.shape})')
+
+        # Get counts
+        counts, comps = self.compare(preds, gts)
+        result = self.scores(**counts)
+        print(f'(metrics) Aspect of counts:({result})')
+
+        # Store scores in csv
+        if csv:
+            # Get path and name
+            csv_path, name = csv
+            self.save_csv(result, name, csv_path)
+        # Store colored images
+        if save_dir:
+            self.save_colored_image(comps, save_dir)
+
+        return result
+
