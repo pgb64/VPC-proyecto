@@ -29,7 +29,6 @@ class Metrics:
             imgs = imgs.max(axis=1)
         return (imgs > 0).astype(np.uint8)
 
-
     def compare(self, preds: np.ndarray, gts: np.ndarray) -> tuple[dict[str, np.ndarray], np.ndarray]:
         """  
             Function aimed to compare predictions 
