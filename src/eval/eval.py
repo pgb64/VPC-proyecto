@@ -26,7 +26,7 @@ class Metrics:
                     The normalized images
         """
         if imgs.ndim == 4:
-            imgs = imgs.max(axis=1)
+            imgs = imgs.max(axis=-1)
         return (imgs > 0).astype(np.uint8)
 
     def compare(self, preds: np.ndarray, gts: np.ndarray) -> tuple[dict[str, np.ndarray], np.ndarray]:
@@ -116,7 +116,6 @@ class Metrics:
         # Store each image as BGR
         for i in range(len(comps)):
             cv.imwrite(f"{folder}/img_{i:03d}.png", cv.cvtColor(comps[i], cv.COLOR_RGB2BGR))
-
     def save_csv(self, result: dict[str, float], name: str, csv_path: str) -> None:
         """  
             Function aimed to save results as csvs
@@ -143,29 +142,35 @@ class Metrics:
             # Write instances
             f.write(name + "," + ",".join(str(v) for v in result.values()) + "\n")
 
-
-
     def evaluate(self, predictions: list[np.ndarray], masks:list[np.ndarray], 
-                 csv: tuple[str, str] = None, save_dir: str  = None) -> dict[str, float]:
+                 csv: tuple[str, str] = None,  save_dir: str  = None) -> dict[str, float]:
         """  
             Function aimed to evaluate predictions
 
             Params:
                 predictions(list(np.ndarray)):
-                    The list of predictions 
+                    The list of predictions (n, h, w)
                 masks(list(np.ndarray)):
-                    The list of masks
+                    The list of masks (n, h, w, c)
                 csv(tuple(str, str)):
                     The tuple of csv path and name
                 save_dir(str):
                     The path to save data at
                     Default value is None
             Returns:
+                A tuple of:
+                    - comps(np.ndarray):
+                        The stacked colored images
+                    - result(dict):
+                        The dictionary of metrics
  
         """
-        # Normalize masks
+        # Normalize masks        
         preds = self.normalize(np.array(predictions))
         gts = self.normalize(np.array(masks))
+
+    
+
 
         # Info prints
         print(f'(metrics) Aspect of predicted masks:({preds.shape})')
@@ -173,7 +178,7 @@ class Metrics:
 
         # Get counts
         counts, comps = self.compare(preds, gts)
-        result = self.scores(**counts)
+        result = self.scores(**counts)        
         print(f'(metrics) Aspect of counts:({result})')
 
         # Store scores in csv
@@ -183,7 +188,7 @@ class Metrics:
             self.save_csv(result, name, csv_path)
         # Store colored images
         if save_dir:
-            self.save_colored_image(comps, save_dir)
+            self.save_colored_image(comps, save_dir = save_dir)
 
-        return result
+        return comps, result
 
