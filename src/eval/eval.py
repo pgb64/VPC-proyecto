@@ -14,6 +14,8 @@ BLUE = [0, 0, 255]
 
 
 class Metrics:
+
+ 
     def normalize(self, imgs: np.ndarray) -> np.ndarray:
         """  
             Function aimed to normalize data
@@ -84,17 +86,25 @@ class Metrics:
 
                                 
         """
+        # Define storage
+        storage = np.zeros(shape = (tp.shape[0], ))
+
         # Compute acc (tp + tn)/(tp  + tn +fp +fn)
         acc = (tp + tn) / (tp + tn + fp + fn)
 
         # Compute precision (tp)/(tp + fp)
-        precision = np.divide(tp, tp + fp)
+        precision = np.divide(tp, tp + fp, out = storage.copy(), where = (tp + fp)!=0 )
 
         # Compute precision (tp)/(tp   + fp)
-        recall = np.divide(tp, tp + fn)
+        recall = np.divide(tp, tp + fn, out = storage.copy(), where = (tp + fn)!=0 )
+
 
         # Compute f1 (2*p*r)/(p + r)
-        f1 = np.divide(2 * precision * recall, precision + recall)
+        f1 = np.divide(2 * precision * recall, precision + recall, out = storage.copy(), where = (precision + recall)!=0)
+
+        print(f'(metrics) True Positives info:{tp}')
+        print(f'(metrics) False Positives info:{fp}')
+        print(f'(metrics) False Negatives info:{fn}')
 
         # Use mean reduction
         results = {k: round(float(v.mean()), 3)
@@ -142,7 +152,7 @@ class Metrics:
             # Write instances
             f.write(name + "," + ",".join(str(v) for v in result.values()) + "\n")
 
-    def evaluate(self, predictions: list[np.ndarray], masks:list[np.ndarray], 
+    def evaluate(self, predictions: list[np.ndarray], masks:list[np.ndarray],info:bool = True , 
                  csv: tuple[str, str] = None,  save_dir: str  = None) -> dict[str, float]:
         """  
             Function aimed to evaluate predictions
@@ -152,6 +162,8 @@ class Metrics:
                     The list of predictions (n, h, w)
                 masks(list(np.ndarray)):
                     The list of masks (n, h, w, c)
+                info(bool):
+                    The info prints
                 csv(tuple(str, str)):
                     The tuple of csv path and name
                 save_dir(str):
@@ -165,21 +177,37 @@ class Metrics:
                         The dictionary of metrics
  
         """
-        # Normalize masks        
-        preds = self.normalize(np.array(predictions))
-        gts = self.normalize(np.array(masks))
+
+        # Solve types 
+        if isinstance(predictions, np.ndarray):
+            if len(predictions.shape)==2:
+                predictions = predictions[None,:,:]
+        else:
+            predictions = np.array(predictions)
+        if isinstance(masks, np.ndarray):
+            if len(masks.shape)==3:
+                masks = masks[None,:,:, :]
+                
+        else:
+            masks = np.array(masks)
+    
+        # Normalize masks  
+        preds = self.normalize(predictions)
+        gts = self.normalize(masks)
 
     
 
 
         # Info prints
-        print(f'(metrics) Aspect of predicted masks:({preds.shape})')
-        print(f'(metrics) Aspect of gt masks:({gts.shape})')
+        if info:
+            print(f'(metrics) Aspect of predicted masks:({preds.shape})')
+            print(f'(metrics) Aspect of gt masks:({gts.shape})')
 
         # Get counts
         counts, comps = self.compare(preds, gts)
-        result = self.scores(**counts)        
-        print(f'(metrics) Aspect of counts:({result})')
+        result = self.scores(**counts)    
+        if info:    
+            print(f'(metrics) Aspect of counts:({result})')
 
         # Store scores in csv
         if csv:
@@ -188,7 +216,8 @@ class Metrics:
             self.save_csv(result, name, csv_path)
         # Store colored images
         if save_dir:
-            self.save_colored_image(comps, save_dir = save_dir)
+            self.save_colored_image(comps, folder = save_dir)
 
+    
         return comps, result
 
