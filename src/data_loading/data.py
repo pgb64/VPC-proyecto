@@ -2,6 +2,7 @@
 import os
 import cv2 as cv
 import numpy as np
+import yaml
 
 
 
@@ -12,6 +13,29 @@ class DataLoading():
     
     """
 
+    @staticmethod
+    def load_yaml(path:str, **kwargs)->dict:
+        """ 
+            Function aimed to load and 
+            vaidate a given yaml file
+
+            Params:
+                path (str):
+                    The base path for the file
+
+            Returns:
+                configuration (dict):
+                    The configuration values
+        
+        """
+
+        # Load the file 
+        with open(path, 'r') as file:
+            data = yaml.safe_load(file)
+
+        return data
+
+        
     @staticmethod
     def check_dir_existance(path:list[str], info:bool = False)->bool:
         """
