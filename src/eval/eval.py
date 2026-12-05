@@ -28,7 +28,7 @@ class Metrics:
                     The normalized images
         """
         if imgs.ndim == 4:
-            imgs = imgs.max(axis=-1)
+            imgs = imgs.max(axis = -1)
         return (imgs > 0).astype(np.uint8)
 
     def compare(self, preds: np.ndarray, gts: np.ndarray) -> tuple[dict[str, np.ndarray], np.ndarray]:
@@ -102,13 +102,19 @@ class Metrics:
         # Compute f1 (2*p*r)/(p + r)
         f1 = np.divide(2 * precision * recall, precision + recall, out = storage.copy(), where = (precision + recall)!=0)
 
-        print(f'(metrics) True Positives info:{tp}')
-        print(f'(metrics) False Positives info:{fp}')
-        print(f'(metrics) False Negatives info:{fn}')
+        # Compute IOU
+        jaccard = np.divide(tp, tp + fp + fn,  out = storage.copy(), where = (tp + fp + fn)!=0)
+
+        #print(f'(metrics) True Positives info:{tp}')
+        #print(f'(metrics) False Positives info:{fp}')
+        #print(f'(metrics) False Negatives info:{fn}')
 
         # Use mean reduction
         results = {k: round(float(v.mean()), 3)
-                for k, v in {"acc": acc, "precision": precision, "recall": recall, "f1": f1}.items()}
+                for k, v in {
+                                "acc": acc, "precision": precision,
+                                "recall": recall, "f1": f1,
+                                "iou":jaccard}.items()}
         return results
 
     
@@ -196,8 +202,6 @@ class Metrics:
         gts = self.normalize(masks)
 
     
-
-
         # Info prints
         if info:
             print(f'(metrics) Aspect of predicted masks:({preds.shape})')
