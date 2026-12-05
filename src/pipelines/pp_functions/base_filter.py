@@ -1,15 +1,15 @@
 '''
-Abstract base class for all filters
+Abstract base class for pre and post processing
 '''
 from abc import ABC, abstractmethod
 
 
-class BaseFilter(ABC):
+class BasePP(ABC):
     """
-        Base class that every filter inherits from.
+        Base class that every preprocessing inherits from.
     """
 
-    def __init__(self, returns='img'):
+    def __init__(self, returns = 'img'):
         """
             Params:
                 returns (str | list[str]): output(s) to return

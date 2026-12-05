@@ -3,7 +3,7 @@ import numpy as np
 
 
 # Fs based imports
-from .eval import Metrics
+from eval import Metrics
 from data_loading import DataLoading
 from pipelines import Preprocessing, Postprocessing, Segmentation
 
@@ -11,39 +11,37 @@ from pipelines import Preprocessing, Postprocessing, Segmentation
 
 class Orchestrer():
 
-    # Define constants
-    base_path = 'images'
+    def __init__(self, config:dict)->None:
 
-    def __init__(self, path:str)->None:
-        
+        # Set config
+        self.config = config
 
-        # Set up yaml path
-        self.config  = self.config
-
-
-        # Retrieve mode
+        # Prepare data
         self.mode = self.config.get('mode', True)
+        self.data_config = config.get('data')
+        self.acquire_data()
 
-        # Define metrics object
+        # Metrics config
+        self.metrics_config = config.get("metrics")
         self.metrics = Metrics()
 
-        # Retrieve metrics config
-        self.metrics_config = self.config.get('metrics')
-        # Retrieve loading config
-        self.load_config = self.config.get('images')
-        # Retrieve preprocessing params
-        self.prepro_config = self.config.get('prepro')
-        # Retrieve postprocessing params
-        self.postpro_config = self.config.get('postpro')
-        # Retrieve segmentation params
-        self.segmentate_config = self.config.get('segment')
-
-        # Instantiate pipe
+        # Initialize pipelines
         self.initialize()
 
 
+    def acquire_data(self)->None:
+        """  
+            Function aimed to acquire images
+            and masks
+        """
+        # Get config
+        img_config = self.data_config.get('img_config')
+        # Get images and masks
+        print(f'(och) Loading imgs and masks')
+        self.images, self.masks = DataLoading.img_acquisition(mod = self.mode, img_config = img_config)
 
-    def initialize(self, )->None:
+
+    def initialize(self)->None:
         """ 
             Function aimed to initialize preprocessing
             and postprocessing pipelines
@@ -51,7 +49,6 @@ class Orchestrer():
             Returns:
                 None:
                     No value is returned
-
         """
         # Define preprocessing pipe 
         self.preprocessing_pipe = Preprocessing()
@@ -70,30 +67,33 @@ class Orchestrer():
             and postprocessing. Then, we evaluate 
             the results
 
-        
             Returns:
                 None:
                     No value is returned
         
 
         """
-        # Build the path
-        path = DataLoading.create_path(c_name = [self.base_path, 'train' if self.mode else 'test'])
-        # Load the images
-        images, masks = DataLoading.img_acquisitiion(base_path = path, **self.load_config)
+
+        # Get configs per pipe
+        prepo_config = self.config.get('prepo_config', {})
+        pospro_config = self.config.get('pospro_config', {})
+        segmentation_config = self.config.get('sm_config', {})
 
         # Call preprocessing 
-        x = self.preprocessing_pipe(x = images, configs = self.prepro_config)
-
+        x = self.preprocessing_pipe(x = self.images, configs = prepo_config)
+        print(f'(och) Finished preprocessing ({len(x)})')
 
         # Calling segmentation 
-        x = self.segmentation_pipe(x = x, configs = self.segmentate_config)
+        x = self.segmentation_pipe(x = x, configs = segmentation_config)
+        print(f'(och) Finished segmentating ()')
 
         # Call postprocessing 
-        x = self.postprocessing_pipe(x = x, configs = self.postpro_config)
+        x = self.postprocessing_pipe(x = x, configs = pospro_config)
+        print(f'(och) Finished postprocessing ()')
 
         # Compute metrics
-        results = self.metrics.evaluate(predictions = x, masks = masks, **self.metrics_config)
+        results = self.metrics.evaluate(predictions = x, masks = self.masks, **self.metrics_config)
+        print(f'(och) Finished evaluating ()')
 
 
 

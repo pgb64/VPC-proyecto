@@ -3,8 +3,10 @@ import os
 import cv2 as cv
 import numpy as np
 import yaml
+from pathlib import Path
 
-
+# Get base path
+BASE_PATH = os.path.join(Path.cwd().parents[0], 'dataset')
 
 class DataLoading():
     """ 
@@ -12,7 +14,7 @@ class DataLoading():
         Class aimed to contain dataloading functionalities
     
     """
-
+    base_path = "../"
     @staticmethod
     def load_yaml(path:str, **kwargs)->dict:
         """ 
@@ -113,20 +115,20 @@ class DataLoading():
 
         # Info check 
         if info:
-            for i, (img, data) in enumerate(zip(loaded_data, all_data)):
-                print(f'(img_load) IMG({data.name}) --> {img.shape}')
+            for i,(img, data) in enumerate(zip(loaded_data, all_data)):
+                print(f'    (img_load) IMG({data.name}) --> {img.shape}')
             print()
         return loaded_data
 
     @staticmethod
-    def img_acquisitiion(base_path:str, img_config:dict, index:int = None, debug:bool = False)->tuple[list[np.ndarray]]:
+    def img_acquisition(mod:bool, img_config:dict, index:int = None, debug:bool = False)->tuple[list[np.ndarray]]:
         """ 
             Function aimed to load images as an 
             array-like collection
 
             Params:
-                base_path(str):
-                    The base path where images are stored
+                mod(bool):
+                    Switch between train and test
                 img_config(dict):
                     The img loading config
                 debug(bool):
@@ -141,25 +143,27 @@ class DataLoading():
                 loaded_imgs(list(np.ndarray)):
                     The list of loaded imagess
         
-        """
+        """ 
+        # Folder specific
+        fs = 'train' if mod else 'test'
         # Build folders
-        img_folder = DataLoading.create_path(c_name = [DataLoading.base_path, 'images'])
-        mask_folder = DataLoading.create_path(c_name = [base_path, 'masks'])
-
+        img_folder = DataLoading.create_path(c_name = [BASE_PATH, fs, 'images'])
+        mask_folder = DataLoading.create_path(c_name = [BASE_PATH, fs, 'masks'])
         # Check dirs existance
         flag = (DataLoading.check_dir_existance(path = img_folder, info = debug) and  
                 DataLoading.check_dir_existance(path = mask_folder, info = debug)
         )
+
         if not flag:
             return None
 
         # Load the imgs
-        loaded_imgs = DataLoading.load_data(folder = img_folder, **img_config, info = True)
-        print(f'(img_acq) Size of the loaded imgs:{len(loaded_imgs)}\n')
+        loaded_imgs = DataLoading.load_data(folder = img_folder, **img_config, info = False)
+        print(f'    (img_acq) Size of the loaded imgs:{len(loaded_imgs)}')
 
         # Load the masks
-        loaded_masks = DataLoading.load_data(folder = mask_folder,  **img_config, info = True)
-        print(f'(img_acq) Size of the loaded masks:{len(loaded_masks)}\n')
+        loaded_masks = DataLoading.load_data(folder = mask_folder,  **img_config, info = False)
+        print(f'    (img_acq) Size of the loaded masks:{len(loaded_masks)}')
 
         if index is not None:
             # Check index values

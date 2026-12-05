@@ -2,9 +2,13 @@ from data_loading import DataLoading
 import argparse
 import os
 
+
+# Define fs imports 
+from orchestrer import Orchestrer
+
+
 # Define the path for the yaml
 base_path = 'configs'
-print('MAIN FILE')
 
 # ARG PARSING
 # 1. Create the parser
@@ -25,20 +29,16 @@ config = args.config
 
 #  CONDUCTING PROCESS
 # 1. Build the YAML path
-composed_name = f'config_{config}_yaml'
+composed_name = f'config_{config}.yaml'
 path = DataLoading.create_path(c_name = [base_path, composed_name])
 
 # 2. Load confing
-config = DataLoading.load_yaml(path = path)
+loaded_config = DataLoading.load_yaml(path = path)
 
-# 2. Call the orchestrer
-och = Orchestrer(config = config)
+# 3. Call the orchestrer
+print(f'(main_file) Entering orchestrer')
+och = Orchestrer(config = loaded_config)
 
-
-
-
-
-
-
-
+# 4. Run orchestre
+och.run()
 

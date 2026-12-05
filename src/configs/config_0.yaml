@@ -1,0 +1,23 @@
+mode: true
+
+data:
+  mode: true
+  img_config:
+    size: 95
+    config:
+      flags: 256
+
+  
+metrics:
+  csv: 
+    - results
+    - hola
+  save_dir: 
+
+
+prepro_config:
+  noise_removal:
+
+
+
+
