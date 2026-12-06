@@ -18,13 +18,21 @@ parser = argparse.ArgumentParser()
 parser.add_argument(
         "--config", 
         help = 'Config selection',
-        default = '0' \
-        ''
+        default = '0'
+        )
+
+parser.add_argument(
+        "--mode", 
+        help = 'Mode Selection',
+        default = "train",
+        choices=["train", "test"]
+
         )
         
 # 3. Get the arguments
 args = parser.parse_args()
 config = args.config
+mode = args.mode
 
 
 #  CONDUCTING PROCESS
@@ -34,6 +42,18 @@ path = DataLoading.create_path(c_name = [base_path, composed_name])
 
 # 2. Load confing
 loaded_config = DataLoading.load_yaml(path = path)
+
+# 2.1 Define little overrides
+#  Override mode
+loaded_config["mode"] = mode
+
+
+# Override metrics and csv name
+loaded_config["metrics_config"] = {
+    "csv": f"config_{config}_{mode}",
+    "save_dir": os.path.join(f"config_{config}", mode),
+}
+
 
 # 3. Call the orchestrer
 print(f'(main_file) Entering orchestrer')

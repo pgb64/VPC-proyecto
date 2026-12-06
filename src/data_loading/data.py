@@ -143,8 +143,7 @@ class DataLoading():
         
         """ 
         # Folder specific
-        fs = 'train' if mod is True else 'test'
-
+        fs = mod
         # Build folders
         img_folder = DataLoading.create_path(c_name = [BASE_PATH, fs, 'images'])
         mask_folder = DataLoading.create_path(c_name = [BASE_PATH, fs, 'masks'])

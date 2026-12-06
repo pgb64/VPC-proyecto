@@ -18,8 +18,7 @@ class Orchestrer():
 
         # Prepare data
         self.data_config = config.get('data')
-        self.mode = self.data_config.get('mode', True)
-
+        self.mode = self.config.get('mode', "train")
         self.acquire_data()
 
         # Metrics config

@@ -1,7 +1,8 @@
+config_name: config_0
+mode: null
 data:
-  mode: false
   img_config:
-    size: 30
+    size: 95
     config:
       flags: 256
 
@@ -45,10 +46,8 @@ pipelines:
     postpro_config: {}
 
 metrics_config:
-  csv:
-    - ./results/csv
-    - apple_segmentation_test
-  save_dir: ./results/apple_test
+  csv: null
+  save_dir: null
 
   
 
