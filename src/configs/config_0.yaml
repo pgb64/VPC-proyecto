@@ -1,22 +1,59 @@
-mode: true
-
 data:
-  mode: true
+  mode: false
   img_config:
-    size: 95
+    size: 30
     config:
       flags: 256
 
+pipelines:
+
+  green_apples:
+    prepro_config:
+      noise_removal: {}
+      color_conversion:
+        name: COLOR_RGB2LAB
+      channel_selection:
+        ch: 2
+
+    sm_config:
+      thresholding:
+        thresh: 190
+        maxval: 255
+        type: 0
+
+    postpro_config:
+      morfo:
+        op: dilation
+        ksize: [5, 5]
+        config: {}
+
+
+  red_apples:
+    prepro_config:
+      noise_removal: {}
+      color_conversion:
+        name: COLOR_RGB2LAB
+      channel_selection:
+        ch: 1
+
+    sm_config:
+      thresholding:
+        thresh: 140
+        maxval: 255
+        type: 0
+
+    postpro_config: {}
+
+metrics_config:
+  csv:
+    - ./results/csv
+    - apple_segmentation_test
+  save_dir: ./results/apple_test
+
   
-metrics:
-  csv: 
-    - results
-    - hola
-  save_dir: 
 
 
-prepro_config:
-  noise_removal:
+
 
 
 

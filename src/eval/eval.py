@@ -4,6 +4,7 @@ import cv2 as cv
 import numpy as np
 from pathlib import Path
 
+
 # Get masks path
 root = Path.cwd().parents[1]
 MASK_DIR = os.path.join(root, "dataset/masks")
@@ -15,7 +16,22 @@ BLUE = [0, 0, 255]
 
 class Metrics:
 
- 
+    def ensure_dir(self, path:str)->None:
+        """ 
+            Function aimed to ensure
+            path existance
+
+            Params:
+                path(str):
+                    The path to check
+            Returns:
+                None:
+                    No value is returned  
+        """
+
+        # Ensure path
+        os.makedirs(path, exist_ok = True)
+
     def normalize(self, imgs: np.ndarray) -> np.ndarray:
         """  
             Function aimed to normalize data
@@ -129,9 +145,14 @@ class Metrics:
                 folder(str):
                     The target folder
         """
+        # Ensure dir
+        self.ensure_dir(path = folder)
+
         # Store each image as BGR
         for i in range(len(comps)):
             cv.imwrite(f"{folder}/img_{i:03d}.png", cv.cvtColor(comps[i], cv.COLOR_RGB2BGR))
+    
+    
     def save_csv(self, result: dict[str, float], name: str, csv_path: str) -> None:
         """  
             Function aimed to save results as csvs
@@ -147,8 +168,12 @@ class Metrics:
                 None:
                     No value is returned
         
-        """
-        with open(csv_path, "a+") as f:
+        """ 
+        # Ensure  dir 
+        self.ensure_dir(path = csv_path)
+        full_path = os.path.join(csv_path, "metrics.csv")
+        # Work with csv
+        with open(full_path, "a+") as f:
             # Locate pointer in row one
             f.seek(0)
             # Check emptyness
@@ -204,14 +229,14 @@ class Metrics:
     
         # Info prints
         if info:
-            print(f'(metrics) Aspect of predicted masks:({preds.shape})')
-            print(f'(metrics) Aspect of gt masks:({gts.shape})')
+            print(f'  (metrics) Aspect of predicted masks:({preds.shape})')
+            print(f'  (metrics) Aspect of gt masks:({gts.shape})')
 
         # Get counts
         counts, comps = self.compare(preds, gts)
         result = self.scores(**counts)    
         if info:    
-            print(f'(metrics) Aspect of counts:({result})')
+            print(f'  (metrics) Aspect of counts:({result})')
 
         # Store scores in csv
         if csv:

@@ -17,12 +17,13 @@ class Orchestrer():
         self.config = config
 
         # Prepare data
-        self.mode = self.config.get('mode', True)
         self.data_config = config.get('data')
+        self.mode = self.data_config.get('mode', True)
+
         self.acquire_data()
 
         # Metrics config
-        self.metrics_config = config.get("metrics")
+        self.metrics_config = config.get("metrics_config", {})
         self.metrics = Metrics()
 
         # Initialize pipelines
@@ -39,6 +40,7 @@ class Orchestrer():
         # Get images and masks
         print(f'(och) Loading imgs and masks')
         self.images, self.masks = DataLoading.img_acquisition(mod = self.mode, img_config = img_config)
+        print(f'(och) Finished loading imgs and masks\n')
 
 
     def initialize(self)->None:
@@ -59,45 +61,117 @@ class Orchestrer():
         # Define postprocessing pipe
         self.postprocessing_pipe = Postprocessing()
 
-    def run(self)->None:
+    def run_pipeline(self, config:dict)->list[np.ndarray]:
+
+        """
+            Function aimed to conduct preprocessing
+            and postprocessing steps
+
+            Params:
+                config(dict):
+                    The configuration params
+
+            Returns:
+                x(np.ndarray):
+                    The postprocessed array
+            
+        """
+        # Get configs per pipe
+        prepro_config = config.get('prepro_config', {})
+        postpro_config = config.get('postpro_config', {})
+        segmentation_config = config.get('sm_config', {})
+        
+
+        # Call preprocessing 
+        print(f' (pipe) Conducting preprocessing')
+        x = self.preprocessing_pipe(x = self.images, configs = prepro_config)
+        print(f' (pipe) Finished preprocessing ({len(x)})\n')
+
+        # Calling segmentation 
+        print(f' (pipe) Conducting segmentation')
+        x = self.segmentation_pipe(x = x, configs = segmentation_config)
+        print(f' (pipe) Finished segmentating ()\n')
+
+        # Call postprocessing 
+        print(f' (pipe) Conducting postprocessing')
+        x = self.postprocessing_pipe(x = x, configs = postpro_config)
+        print(f' (pipe) Finished postprocessing ()\n')
+
+        return x
+
+
+    def merge_predictions(self, predictions:dict)->list[np.ndarray]:
+        """  
+            Function aimed to merge predictions 
+            coming from each pipeline
+
+            Params:
+                predictions(dict):
+                    Dict containing masks per pipe
+            Returns:
+                merges(list[np.ndarray]):
+                    The merged masks using logical or
+        """
+
+        # Define storage
+        merged_list = []
+
+        # Check pipes len
+        n_pipes = len(predictions)
+        if n_pipes==1:
+            return list(predictions.values())[0]
+
+
+        # Iterate over images
+        for i in range(len(self.images)):
+
+            # Get the mask
+            masks = [predictions[key][i]>0 for key in predictions.keys()]
+            # Merge the masks
+            merged = np.logical_or(*masks)
+            # Store merged
+            merged_list.append(merged)
+        return merged_list
+
+    def run(self)->dict:
         """ 
             Function aimed to conduct running. 
             That is, we take a given config
             conduct preprocessing, segmentation 
             and postprocessing. Then, we evaluate 
-            the results
+            the results. Two pipelines are conducted
+            red apples and green apples one
 
             Returns:
-                None:
-                    No value is returned
+                results(dict):
+                    The eval results
         
 
         """
 
-        # Get configs per pipe
-        prepo_config = self.config.get('prepo_config', {})
-        pospro_config = self.config.get('pospro_config', {})
-        segmentation_config = self.config.get('sm_config', {})
+        # Get pipelines config
+        pipelines_config = self.config.get("pipelines", {})
 
-        # Call preprocessing 
-        x = self.preprocessing_pipe(x = self.images, configs = prepo_config)
-        print(f'(och) Finished preprocessing ({len(x)})')
+        # Define storage
+        predictions = {}
 
-        # Calling segmentation 
-        x = self.segmentation_pipe(x = x, configs = segmentation_config)
-        print(f'(och) Finished segmentating ()')
+        # Iterate over pipes 
+        for pipe_name, pipe_config in pipelines_config.items():
 
-        # Call postprocessing 
-        x = self.postprocessing_pipe(x = x, configs = pospro_config)
-        print(f'(och) Finished postprocessing ()')
+            # Info print
+            print(f'\n(och) RUNNING PIPELINE: {pipe_name}')
+
+            # Run pipe
+            pp = self.run_pipeline(pipe_config)
+            predictions[pipe_name] = pp
+
+        # Put masks together
+        merged = self.merge_predictions(predictions)
+
 
         # Compute metrics
-        results = self.metrics.evaluate(predictions = x, masks = self.masks, **self.metrics_config)
-        print(f'(och) Finished evaluating ()')
+        results = self.metrics.evaluate(predictions = merged, masks = self.masks, **self.metrics_config)
+        print(f' (pipe) Finished evaluating ()\n')
 
-
-
-        
-
-
+        return results
         

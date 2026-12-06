@@ -5,6 +5,8 @@ __pycache__/
 
 # Project folders
 dataset
+src/results/apple_test
+src/results/apple_train
 
 # C extensions
 *.so

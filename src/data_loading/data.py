@@ -100,12 +100,10 @@ class DataLoading():
                 info(bool):
                     Debug about image acquisition
             Returns:
-                data_list(list[np.ndarray]):
+                loaded_data(list[np.ndarray]):
                     The list of loaded arrays
         """
 
-        # Define empty list
-        data_list = []
 
         # Retrieve dir
         all_data = sorted(list(os.scandir(folder)), key = lambda x: x.name)[:size]
@@ -145,7 +143,8 @@ class DataLoading():
         
         """ 
         # Folder specific
-        fs = 'train' if mod else 'test'
+        fs = 'train' if mod is True else 'test'
+
         # Build folders
         img_folder = DataLoading.create_path(c_name = [BASE_PATH, fs, 'images'])
         mask_folder = DataLoading.create_path(c_name = [BASE_PATH, fs, 'masks'])

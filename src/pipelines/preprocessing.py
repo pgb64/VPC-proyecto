@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # Fs imports 
-from .pp_functions import noise_removal
+from .pps_functions import NoiseRemoval, SPCSwitch, CHSelection
 
 
 
@@ -14,18 +14,23 @@ class Preprocessing():
 
             # Define the available operations
             self.operations = {
-                "noise_removal": noise_removal
+                "noise_removal": NoiseRemoval(),
+                "color_conversion": SPCSwitch(),
+                "channel_selection": CHSelection()
             }
 
 
     
-    def __call__(self, x:np.ndarray, configs:dict[str, list[dict]])->np.ndarray:
+    def __call__(self, x:list[np.ndarray], configs:dict[str, list[dict]])->np.ndarray:
 
         # Copy input image
-        output = x.copy()
+        outputs = [img.copy() for img in x]
 
         # Iterate over preprocessing operations
         for operation, params_list in configs.items():
+
+            # Info print
+            print(f'  ·(preprocessing) Conducting ({operation})')
 
             # Check operation
             if operation not in self.operations:
@@ -35,8 +40,16 @@ class Preprocessing():
 
             # Retrieve function
             function = self.operations[operation]
+            processed_images = []
 
-            # Apply params and get output
-            output = function(src = output, **params_list)
+            # Apply to all images
+            for img in outputs:
 
-        return output
+                # Apply params and get output
+                processed = function(src = img, params = params_list)
+                # Store in processed
+                processed_images.append(processed)
+            # Update output
+            outputs = processed_images
+
+        return outputs

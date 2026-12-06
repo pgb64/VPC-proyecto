@@ -12,13 +12,15 @@ class BasePP(ABC):
         pass
 
     @abstractmethod
-    def forward(self, x:np.ndarray):
+    def forward(self, src:np.ndarray, params:dict):
         """
             Applies the function to the input image.
 
             Params:
-                x (np.ndarray): 
+                src (np.ndarray): 
                     The input image
+                params(dict):
+                    The dictionary of params
 
             Returns:
                 output(np.ndarray):
@@ -26,21 +28,21 @@ class BasePP(ABC):
         """
         pass
 
-    def __call__(self, x:np.ndarray)->np.ndarray:
+    def __call__(self, src:np.ndarray, params:dict)->np.ndarray:
         """  
             Function aimed to avoid
             explicitly call forward
 
             Params:
-                x(np.ndarray):  
+                src(np.ndarray):  
                     The input image
+                params(dict):
+                    The params' dictionary
             Returns:
                 x(np.ndarray):
                     The output image
         """
 
         # Call forward
-        self.forward(x = x)
-
-        return x
+        return self.forward(src = src, params = params)
 
