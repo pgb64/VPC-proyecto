@@ -1,0 +1,106 @@
+\documentclass{llncs}
+
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+\graphicspath{{figures/}}
+
+\begin{document}
+\pagestyle{plain}
+
+\title{Proyecto final VPC}
+\subtitle{Segmentación de manzanas mediante técnicas clásicas de visión por computador}
+
+\author{Carlos Molera Canals \and Pablo García Beltrá \and Manuel García Romo}
+\institute{Universidad de Alicante. Visión por Computador I}
+
+\maketitle
+
+\begin{abstract}
+\end{abstract}
+
+\section{Introducción}\label{sec:intro}
+
+El campo lleva años con el mismo problema: cada vez cuesta más encontrar personas
+dispuestas a trabajar en la recogida de fruta y el coste
+laboral no deja de subir. Por eso el sector agrícola ha ido automatizando buena
+parte de sus tareas, y la cosecha es una de las más prometedoras. Sin
+embargo, un robot todavía está lejos de lo que hace un trabajador humano. Una persona mira un árbol y, casi sin pensarlo, distingue las
+manzanas entre las hojas, aunque estén medio tapadas, a la sombra o tengan un
+color muy parecido al del follaje. Para una máquina, ese primer paso de saber dónde está la fruta es precisamente lo más difícil.
+
+Las dificultades son bastante evidentes en cuanto se observan imágenes reales de
+un huerto. La iluminación cambia de una foto a otra, hay zonas quemadas por el
+sol y sombras muy marcadas, las ramas y las hojas tapan parte de los frutos y,
+en el caso de las manzanas verdes, el color apenas se diferencia del de las
+hojas que las rodean. Además, las manzanas ocupan una parte muy pequeña de la
+imagen comparada con el resto de la escena, lo
+que hace muy fácil equivocarse en la detección.
+
+Hoy en día, la respuesta habitual a este tipo de problemas son las redes
+neuronales profundas. Funcionan muy bien, pero tienen un precio: necesitan miles
+de imágenes etiquetadas a mano, hardware potente para entrenarse y también para ejecutarse, y su comportamiento es difícil de interpretar cuando
+algo falla. Para una explotación pequeña o para un robot con recursos de cómputo
+limitados, eso no siempre es asumible.
+
+En esta práctica nos planteamos el problema desde el otro extremo: ¿hasta dónde
+se puede llegar usando solo técnicas clásicas de visión por computador? Hablamos de cambios de espacio de color, filtrado,
+umbralización y operaciones morfológicas. Son métodos sencillos, rápidos, que
+no necesitan entrenamiento ni grandes cantidades de datos y cuyo funcionamiento
+se entiende paso a paso. A cambio, son más sensibles a las condiciones de la
+imagen y obligan a ajustar parámetros a mano, por lo que el reto está en
+combinarlos.
+
+El objetivo del trabajo es construir un sistema que, dada una imagen de un
+manzano, marque qué píxeles corresponden a manzanas. No buscamos solo detectar
+el mayor número posible de frutos, sino encontrar un equilibrio entre marcar
+todas las manzanas reales y no marcar como manzana lo que no lo es. Para
+comprobarlo, comparamos nuestras predicciones con las máscaras de referencia de
+un subconjunto del dataset MinneApple~\cite{hani2020minneapple}.
+
+\section{Dataset}\label{sec:dataset}
+
+Para el trabajo contamos con 130 imágenes reales de manzanos tomadas en huerto,
+extraídas del dataset MinneApple: 100 forman el
+conjunto de entrenamiento y las 30 restantes el de test. Cada imagen viene
+acompañada de su máscara de referencia, en la que se marcan en blanco los
+píxeles que pertenecen a una manzana. Lo primero que llama la atención al
+recorrerlas es que no todas las manzanas son iguales: en algunos árboles son
+verdes o amarillentas y en otros rojas. Esto complica bastante las cosas, porque
+un mismo conjunto de parámetros difícilmente sirve para ambos casos. Lo que
+separa bien una manzana roja del follaje no funciona con una verde, que casi se
+confunde con las hojas, y al revés. Buscar unos umbrales fijos que valgan para
+todo el dataset es uno de los retos principales.
+
+La segunda dificultad está en la diferencia entre los dos conjuntos. Las
+imágenes de test son, en general, bastante más oscuras que las de
+entrenamiento, así que unos parámetros que funcionan muy bien en train pueden
+fallar en cuanto cambia la iluminación. Esto nos obliga a pensar en la
+generalización desde el principio: el sistema tiene que funcionar en
+condiciones que no ha visto. Por eso todas las decisiones de diseño se toman a
+partir del conjunto de entrenamiento, y el de test se usa solo para medir el
+resultado final, sin ajustar nada en específico para esta prueba. Hacerlo así
+daría un mejor resultado, pero no reflejaría cómo se comportaría el sistema
+en un huerto real.
+
+\section{Métricas}\label{sec:metricas}
+
+\section{Arquitectura}\label{sec:arquitectura}
+
+\section{Configuraciones}\label{sec:configuraciones}
+
+\section{Discusión de resultados}\label{sec:discusion}
+
+\section{Conclusión}\label{sec:conclusion}
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}
