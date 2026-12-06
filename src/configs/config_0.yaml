@@ -1,4 +1,4 @@
-config_name: config_0
+config_name: config_0_no_dilation
 mode: null
 data:
   img_config:
@@ -22,13 +22,7 @@ pipelines:
         maxval: 255
         type: 0
 
-    postpro_config:
-      morfo:
-        op: dilation
-        ksize: [5, 5]
-        config: {}
-
-
+    postpro_config: {}
   red_apples:
     prepro_config:
       noise_removal: {}

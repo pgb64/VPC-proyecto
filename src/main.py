@@ -49,9 +49,11 @@ loaded_config["mode"] = mode
 
 
 # Override metrics and csv name
+cf_name = loaded_config["config_name"]
+
 loaded_config["metrics_config"] = {
-    "csv": f"config_{config}_{mode}",
-    "save_dir": os.path.join(f"config_{config}", mode),
+    "csv": f"{cf_name}_{mode}",
+    "save_dir": os.path.join(f"{cf_name}", mode),
 }
 
 
