@@ -4,6 +4,7 @@ import os
 
 
 # Define fs imports 
+from tune import Optuna
 from orchestrer import Orchestrer
 
 
@@ -25,14 +26,23 @@ parser.add_argument(
         "--mode", 
         help = 'Mode Selection',
         default = "train",
-        choices=["train", "test"]
+        choices=["train", "test", "tune"]
 
         )
-        
+
+
+parser.add_argument("--trials", type=int, default=100, help="Nº de trials de Optuna")
+parser.add_argument(
+        "--optuna_config",
+        help = 'Optuna Search Config',
+        default = 'configs/optuna_space.yaml'
+        )
+
 # 3. Get the arguments
 args = parser.parse_args()
 config = args.config
 mode = args.mode
+optuna_config = args.optuna_config
 
 
 #  CONDUCTING PROCESS
@@ -43,7 +53,20 @@ path = DataLoading.create_path(c_name = [base_path, composed_name])
 # 2. Load confing
 loaded_config = DataLoading.load_yaml(path = path)
 
-# 2.1 Define little overrides
+# 2.1 Consider tuning override
+if mode == "tune":
+    tuner = Optuna(
+        params = {
+            "optuna_config": optuna_config,
+            "config": loaded_config            
+        }
+
+    ).tune()
+    # Define exit 
+    exit()
+
+
+# 2.2 Define little overrides
 #  Override mode
 loaded_config["mode"] = mode
 

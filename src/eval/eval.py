@@ -154,7 +154,6 @@ class Metrics:
         path = os.path.join(BASE_IMAGES, specific_folder)
         self.ensure_dir(path = path)
 
-        print('El puto path:', path)
 
         # Store each image as BGR
         for i in range(len(comps)):
