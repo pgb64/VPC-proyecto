@@ -21,7 +21,7 @@ class Optuna:
         self.config["mode"] = "train"
 
         # Define optuna config
-        self.tcfg  = DataLoading.load_yaml(path = params.get("optuna_config", "configs/optuna_space.yaml"))
+        self.tcfg  = DataLoading.load_yaml(path = params.get("optuna_config", "configs/tune/optuna_space.yaml"))
 
         
         # Retrieve params
@@ -30,7 +30,7 @@ class Optuna:
         self.ratio = self.tcfg.get("ratio", 0.2)
         self.metric = self.tcfg.get("metric", "f1")
         self.direction = self.tcfg.get("direction", "maximize")
-        self.out_path = self.tcfg.get("out_path", "configs/config_optuna.yaml")
+        self.out_path = self.tcfg.get("out_path", "configs/config_optuna{i}.yaml")
         self.space = self.tcfg["space"]
 
         # Initialize the orchestrer
@@ -302,7 +302,11 @@ class Optuna:
         best_cfg["config_name"] = "config_optuna"
         best_cfg["mode"] = None
 
-        with open(self.out_path, "w") as file:
+        # Get yaml name
+        idx = 0
+
+
+        with open(self.out_path.format(i = idx), "w") as file:
             yaml.safe_dump(best_cfg, file, sort_keys=False)
         
         print(f"(tune) Stored  in {self.out_path}")

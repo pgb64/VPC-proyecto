@@ -2,7 +2,7 @@
 trials: 50
 ratio: 0.2            
 seed: 42
-metric: f1          
+metric: iou          
 direction: maximize
 sampler: tpe         
 out_path: configs/config_optuna.yaml
@@ -23,11 +23,19 @@ space:
   - name: green_apples_op
     path: pipelines.green_apples.postpro_config.morfo.op
     type: categorical
-    choices: [none, erosion, dilation, opening, closing]
+    choices: [none, erode, dilation, opening, closing]
     on_choice:
       none:
         - path: pipelines.green_apples.postpro_config
           value: {}
+
+
+  - name: green_apples_noise
+    path: pipelines.green_apples.prepro_config.noise_removal
+    type: cte
+    value: {}
+
+
   - name: green_apples_k
     path: pipelines.green_apples.postpro_config.morfo.ksize
     type: int
@@ -35,13 +43,13 @@ space:
     high: 15
     step: 2
     repeat: 2
-    when: {green_apples_op: [opening, closing]}
+    when: {green_apples_op: [erode, dilation, opening, closing]}
 
   - name: green_apples_morfo_config
     path: pipelines.green_apples.postpro_config.morfo.config
     type: cte
     value: {}
-    when: {green_apples_op: [opening, closing]}
+    when: {green_apples_op: [erode, dilation, opening, closing]}
 
   - name: red_apples_op
     path: pipelines.red_apples.postpro_config.morfo.op
@@ -58,9 +66,9 @@ space:
     high: 15
     step: 2
     repeat: 2
-    when: {red_apples_op: [opening, closing]}
+    when: {red_apples_op: [erode, dilation, opening, closing]}
   - name: red_apples_morfo_config
     path: pipelines.red_apples.postpro_config.morfo.config
     type: cte
     value: {}
-    when: {red_apples_op: [opening, closing]}
+    when: {red_apples_op: [erode, dilation, opening, closing]}

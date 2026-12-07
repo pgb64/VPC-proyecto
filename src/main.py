@@ -31,11 +31,11 @@ parser.add_argument(
         )
 
 
-parser.add_argument("--trials", type=int, default=100, help="Nº de trials de Optuna")
+parser.add_argument("--trials", type=int, default=100)
 parser.add_argument(
         "--optuna_config",
         help = 'Optuna Search Config',
-        default = 'configs/optuna_space.yaml'
+        default = 'configs/tune/optuna_space.yaml'
         )
 
 # 3. Get the arguments

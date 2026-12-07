@@ -10,6 +10,7 @@ pipelines:
 
   green_apples:
     prepro_config:
+      noise_removal: {}
       color_conversion:
         name: COLOR_RGB2LAB
       channel_selection:

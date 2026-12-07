@@ -151,9 +151,7 @@ class DataLoading():
 
         return train_indices, val_indices
 
-
-
-        
+  
     @staticmethod
     def img_acquisition(mod:bool, img_config:dict, index:int = None, debug:bool = False)->tuple[list[np.ndarray]]:
         """ 
