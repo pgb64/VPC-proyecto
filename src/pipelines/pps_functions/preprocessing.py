@@ -1,13 +1,13 @@
-# Define basic imports 
+# Define basic imports
 import cv2 as cv
 
-# Define fs imports 
+# Define fs imports
 from .base_function import BasePP
 
 
-# Define basic imports 
+# Define basic imports
 import cv2 as cv
-import numpy as np 
+import numpy as np
 
 # Fs imports
 from .base_function import BasePP
@@ -18,7 +18,7 @@ from .base_function import BasePP
 class SPCSwitch(BasePP):
     def __init__(self):
             pass
-    
+
     def forward(self, src:np.ndarray, params:dict)->np.ndarray:
         """
             Params:
@@ -32,7 +32,7 @@ class SPCSwitch(BasePP):
                     The selected channel
         """
 
-        # Get seeked channel 
+        # Get seeked channel
         code = getattr(cv, params.get('name', 0))
         return cv.cvtColor(src = src, code = code)
 
@@ -48,7 +48,7 @@ class CHSelection(BasePP):
                         The input image
                     params(dict):
                         The dictionary of params
-    
+
                 Returns:
                     x(np.ndarray):
                         The selected channel
@@ -56,7 +56,7 @@ class CHSelection(BasePP):
 
             # Get selected indx
             idx = params.get('ch', 0)
-    
+
             # Check dims
             dims = src.shape[-1]
 
@@ -74,7 +74,7 @@ class NoiseRemoval(BasePP):
             Params:
                 mask(np.ndarray):
                     The given mask
-        
+
             Returns:
                 image(np.ndarray):
                     The cleaned image
@@ -154,7 +154,7 @@ class NoiseRemoval(BasePP):
         cleaned = smoothed.copy()
         cleaned[~preserve] = 0
 
-    
+
         return cleaned
 
 
@@ -169,9 +169,114 @@ class NoiseRemoval(BasePP):
             Returns:
                 x(np.ndarray):
                     The modified image
-        
+
         """
 
         # Call denoising
         x = self.noise_removal(src = src, **params)
         return x
+
+
+class MeanFilter(BasePP):
+    """
+        Mean (box) smoothing filter.
+    """
+
+    def forward(self, src:np.ndarray, params:dict)->np.ndarray:
+        """
+            Function designed to smooth the image replacing each pixel by the mean of its neighbourhood.
+
+            Params:
+                src(np.ndarray):
+                    The input image
+                params(dict):
+                    ksize(int): kernel size
+
+            Returns:
+                x(np.ndarray):
+                    The filtered image
+        """
+
+        # Get kernel size
+        k = params.get('ksize', 3)
+        # Apply mean filter
+        return cv.blur(src = src, ksize = (k, k))
+
+
+class GaussianFilter(BasePP):
+    """
+        Gaussian smoothing filter.
+    """
+
+    def forward(self, src:np.ndarray, params:dict)->np.ndarray:
+        """
+            Function designed to smooth the image with a weighted mean, giving more weight to the closest pixels.
+
+            Params:
+                src(np.ndarray):
+                    The input image
+                params(dict):
+                    ksize(int): kernel size (odd)
+                    sigma(float): standard deviation (0 lets OpenCV compute it from ksize)
+
+            Returns:
+                x(np.ndarray):
+                    The filtered image
+        """
+
+        # Get kernel size
+        k = params.get('ksize', 3)
+        # Apply gaussian filter (sigma taken from params)
+        return cv.GaussianBlur(src = src, ksize = (k, k), sigmaX = params.get('sigma', 0))
+
+
+class MedianFilter(BasePP):
+    """
+        Median smoothing filter.
+    """
+
+    def forward(self, src:np.ndarray, params:dict)->np.ndarray:
+        """
+            Function designed to remove impulsive noise replacing each pixel by the median of its neighbourhood.
+
+            Params:
+                src(np.ndarray):
+                    The input image
+                params(dict):
+                    ksize(int): kernel size (odd)
+
+            Returns:
+                x(np.ndarray):
+                    The filtered image
+        """
+
+        # Get kernel size and apply median filter
+        return cv.medianBlur(src = src, ksize = params.get('ksize', 3))
+
+
+class BilateralFilter(BasePP):
+    """
+        Bilateral smoothing filter.
+    """
+
+    def forward(self, src:np.ndarray, params:dict)->np.ndarray:
+        """
+            Function designed to smooth the image while preserving edges, mixing only pixels that are close in space and color.
+
+            Params:
+                src(np.ndarray):
+                    The input image
+                params(dict):
+                    d(int): neighbourhood diameter
+                    sigma_color(float): color sigma (how different colors can be to be mixed)
+                    sigma_space(float): space sigma (how far pixels can be to be mixed)
+
+            Returns:
+                x(np.ndarray):
+                    The filtered image
+        """
+
+        # Get params and apply bilateral filter
+        return cv.bilateralFilter(src = src, d = params.get('d', 7),
+                                  sigmaColor = params.get('sigma_color', 10.0),
+                                  sigmaSpace = params.get('sigma_space', 6.0))

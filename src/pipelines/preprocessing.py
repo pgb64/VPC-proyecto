@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # Fs imports 
-from .pps_functions import NoiseRemoval, SPCSwitch, CHSelection
+from .pps_functions import NoiseRemoval, SPCSwitch, CHSelection, MeanFilter, GaussianFilter, MedianFilter, BilateralFilter
 
 
 
@@ -16,7 +16,11 @@ class Preprocessing():
             self.operations = {
                 "noise_removal": NoiseRemoval(),
                 "color_conversion": SPCSwitch(),
-                "channel_selection": CHSelection()
+                "channel_selection": CHSelection(),
+                "mean_filter": MeanFilter(),
+                "gaussian_filter": GaussianFilter(),
+                "median_filter": MedianFilter(),
+                "bilateral_filter": BilateralFilter()
             }
 
 
