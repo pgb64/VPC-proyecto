@@ -142,8 +142,8 @@ class DataLoading():
         """
         # Define the range
         indices = list(range(size))
-        # Shuffle list 
-        random.shuffle(indices)
+        # Shuffle list (reproducible with seed)
+        random.Random(seed).shuffle(indices)
 
         # Generate splits
         marker = int(size*ratio)

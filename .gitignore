@@ -223,3 +223,8 @@ __marimo__/
 .streamlit/secrets.toml
 
 /dataset
+
+# Documentación
+src/documentation/*
+!src/documentation/*.tex
+!src/documentation/*.pdf
