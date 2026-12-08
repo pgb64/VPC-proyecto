@@ -109,7 +109,7 @@ class DataLoading():
         # Retrieve dir
         all_data = sorted(list(os.scandir(folder)), key = lambda x: x.name)[:size]
     
-        # Load daa 
+        # Load data 
         loaded_data = [cv.imread(filename = data, **config) for data in all_data]
 
         # Info check 
@@ -153,13 +153,13 @@ class DataLoading():
 
   
     @staticmethod
-    def img_acquisition(mod:bool, img_config:dict, index:int = None, debug:bool = False)->tuple[list[np.ndarray]]:
+    def img_acquisition(mod:str, img_config:dict, index:int = None, debug:bool = False)->tuple[list[np.ndarray]]:
         """ 
             Function aimed to load images as an 
             array-like collection
 
             Params:
-                mod(bool):
+                mod(str):
                     Switch between train and test
                 img_config(dict):
                     The img loading config
