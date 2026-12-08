@@ -1,0 +1,55 @@
+config_name: config_kmeans_thresh_lab_kmeans_lab_0
+mode: null
+data:
+  img_config:
+    size: 95
+    config:
+      flags: 256
+pipelines:
+
+    red_apples:
+    prepro_config:
+      noise_removal: {}
+      color_conversion:
+        name: COLOR_RGB2LAB
+      
+    sm_config:
+      kmeans:
+        chs: 
+        - 1
+        - 2
+        k: 7
+        select_ch: 1
+        min_center: 129
+  
+      
+    postpro_config:
+      morfo:
+        ksize:
+        - 5
+        - 5
+        op: closing
+        config: {}
+
+  green_apples:
+    prepro_config:
+      color_conversion:
+        name: COLOR_RGB2LAB
+      channel_selection:
+        ch: 2
+    sm_config:
+      thresholding:
+        thresh: 191
+        maxval: 255
+        type: 0
+    postpro_config:
+      morfo:
+        ksize:
+        - 13
+        - 13
+        op: closing
+        config: {}
+
+metrics_config:
+  csv: null
+  save_dir: null

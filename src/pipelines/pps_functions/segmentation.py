@@ -71,7 +71,7 @@ class KMeans(BasePP):
 
         # Apply K-means
         criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 50, 0.5)
-        _, labels, centers = cv.kmeans(features, k, None, criteria, 10, cv.KMEANS_PP_CENTERS)
+        inertia, labels, centers = cv.kmeans(features, k, None, criteria, 10, cv.KMEANS_PP_CENTERS)
 
         # Keep pixels considered as apple -> index in the specified channel (study knowledge)
         mask = centers[labels.ravel(), col] >= min_center
@@ -81,7 +81,7 @@ class KMeans(BasePP):
         # Check debug mode
         debug_flag = params.get("debug", False)
         if debug_flag is True:
-            return features, labels, centers, mask.reshape(src.shape[:2]).astype(np.uint8) * 255
+            return inertia, features, labels, centers, mask.reshape(src.shape[:2]).astype(np.uint8) * 255
 
         return mask.reshape(src.shape[:2]).astype(np.uint8) * 255
 

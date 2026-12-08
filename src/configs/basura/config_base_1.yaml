@@ -1,0 +1,47 @@
+config_name: config_optuna
+mode: null
+data:
+  img_config:
+    size: 95
+    config:
+      flags: 256
+pipelines:
+  green_apples:
+    prepro_config:
+      color_conversion:
+        name: COLOR_RGB2LAB
+      channel_selection:
+        ch: 2
+    sm_config:
+      thresholding:
+        thresh: 191
+        maxval: 255
+        type: 0
+    postpro_config:
+      morfo:
+        ksize:
+        - 13
+        - 13
+        op: closing
+        config: {}
+  red_apples:
+    prepro_config:
+      color_conversion:
+        name: COLOR_RGB2LAB
+      channel_selection:
+        ch: 1
+    sm_config:
+      thresholding:
+        thresh: 149
+        maxval: 255
+        type: 0
+    postpro_config:
+      morfo:
+        op: closing
+        ksize:
+        - 15
+        - 15
+        config: {}
+metrics_config:
+  csv: null
+  save_dir: null

@@ -1,4 +1,6 @@
-config_name: config_optuna
+# Verdes: LAB A-B k=4 (select B >= 180) -> mejor F1 en verdes
+# Rojas : LAB A-B k=7 (select A >= 129) -> mejor F1 en rojas
+config_name: config_kmeans_lab
 mode: null
 data:
   img_config:
@@ -11,38 +13,44 @@ pipelines:
       noise_removal: {}
       color_conversion:
         name: COLOR_RGB2LAB
-      channel_selection:
-        ch: 2
     sm_config:
-      thresholding:
-        thresh: 189
-        maxval: 255
-        type: 0
+      kmeans:
+        chs:
+        - 1
+        - 2
+        k: 4
+        select_ch: 2
+        min_center: 180
     postpro_config:
       morfo:
         ksize:
-        - 15
-        - 15
+        - 5
+        - 5
         op: closing
         config: {}
+ 
   red_apples:
     prepro_config:
+      noise_removal: {}
       color_conversion:
         name: COLOR_RGB2LAB
-      channel_selection:
-        ch: 1
     sm_config:
-      thresholding:
-        thresh: 145
-        maxval: 255
-        type: 0
+      kmeans:
+        chs:
+        - 1
+        - 2
+        k: 7
+        select_ch: 1
+        min_center: 129
     postpro_config:
       morfo:
-        op: opening
         ksize:
         - 7
         - 7
+        op: closing
         config: {}
+ 
 metrics_config:
   csv: null
   save_dir: null
+ 
