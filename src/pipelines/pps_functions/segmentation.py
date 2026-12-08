@@ -75,6 +75,13 @@ class KMeans(BasePP):
 
         # Keep pixels considered as apple -> index in the specified channel (study knowledge)
         mask = centers[labels.ravel(), col] >= min_center
+        if params.get('inverse', False):
+            mask = ~mask
+
+        # Check debug mode
+        debug_flag = params.get("debug", False)
+        if debug_flag is True:
+            return features, labels, centers, mask.reshape(src.shape[:2]).astype(np.uint8) * 255
 
         return mask.reshape(src.shape[:2]).astype(np.uint8) * 255
 
