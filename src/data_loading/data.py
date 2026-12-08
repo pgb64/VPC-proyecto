@@ -1,5 +1,6 @@
 # Define imports
 import os
+import random
 import cv2 as cv
 import numpy as np
 import yaml
@@ -108,7 +109,7 @@ class DataLoading():
         # Retrieve dir
         all_data = sorted(list(os.scandir(folder)), key = lambda x: x.name)[:size]
     
-        # Load daa 
+        # Load data 
         loaded_data = [cv.imread(filename = data, **config) for data in all_data]
 
         # Info check 
@@ -118,14 +119,47 @@ class DataLoading():
             print()
         return loaded_data
 
+
+    @staticmethod 
+    def generate_splits(size:int, ratio:float, seed:int)->tuple[list[int], list[int]]:
+        """
+            Function aimed to divide data using
+            a given range of indices
+
+            Params:
+                size(int):
+                    The amount of data
+                ratio(float):
+                    The split ratio
+                seed(int):
+                    The seed used to shuffle
+            Returns:
+                A tuple of:
+                    train_indices(list[int]):
+                        The train indices
+                    val_indices(list[int]):
+                        The validation indices
+        """
+        # Define the range
+        indices = list(range(size))
+        # Shuffle list 
+        random.shuffle(indices)
+
+        # Generate splits
+        marker = int(size*ratio)
+        train_indices, val_indices = indices[:marker], indices[marker:]
+
+        return train_indices, val_indices
+
+  
     @staticmethod
-    def img_acquisition(mod:bool, img_config:dict, index:int = None, debug:bool = False)->tuple[list[np.ndarray]]:
+    def img_acquisition(mod:str, img_config:dict, index:int = None, debug:bool = False)->tuple[list[np.ndarray]]:
         """ 
             Function aimed to load images as an 
             array-like collection
 
             Params:
-                mod(bool):
+                mod(str):
                     Switch between train and test
                 img_config(dict):
                     The img loading config
@@ -143,8 +177,7 @@ class DataLoading():
         
         """ 
         # Folder specific
-        fs = 'train' if mod is True else 'test'
-
+        fs = mod
         # Build folders
         img_folder = DataLoading.create_path(c_name = [BASE_PATH, fs, 'images'])
         mask_folder = DataLoading.create_path(c_name = [BASE_PATH, fs, 'masks'])

@@ -4,6 +4,7 @@ import os
 
 
 # Define fs imports 
+from tune import Optuna
 from orchestrer import Orchestrer
 
 
@@ -18,13 +19,30 @@ parser = argparse.ArgumentParser()
 parser.add_argument(
         "--config", 
         help = 'Config selection',
-        default = '0' \
-        ''
+        default = '0'
         )
-        
+
+parser.add_argument(
+        "--mode", 
+        help = 'Mode Selection',
+        default = "train",
+        choices=["train", "test", "tune"]
+
+        )
+
+
+parser.add_argument("--trials", type=int, default=100)
+parser.add_argument(
+        "--optuna_config",
+        help = 'Optuna Search Config',
+        default = 'configs/tune/optuna_space.yaml'
+        )
+
 # 3. Get the arguments
 args = parser.parse_args()
 config = args.config
+mode = args.mode
+optuna_config = args.optuna_config
 
 
 #  CONDUCTING PROCESS
@@ -34,6 +52,33 @@ path = DataLoading.create_path(c_name = [base_path, composed_name])
 
 # 2. Load confing
 loaded_config = DataLoading.load_yaml(path = path)
+
+# 2.1 Consider tuning override
+if mode == "tune":
+    tuner = Optuna(
+        params = {
+            "optuna_config": optuna_config,
+            "config": loaded_config            
+        }
+
+    ).tune()
+    # Define exit 
+    exit()
+
+
+# 2.2 Define little overrides
+#  Override mode
+loaded_config["mode"] = mode
+
+
+# Override metrics and csv name
+cf_name = loaded_config["config_name"]
+
+loaded_config["metrics_config"] = {
+    "csv": f"{cf_name}_{mode}",
+    "save_dir": os.path.join(f"{cf_name}", mode),
+}
+
 
 # 3. Call the orchestrer
 print(f'(main_file) Entering orchestrer')

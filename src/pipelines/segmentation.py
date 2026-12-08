@@ -4,7 +4,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # Fs imports 
-from .pps_functions import Thresholding
+from .pps_functions import Thresholding, KMeans, GMM, Watershed
 
 
 
@@ -14,7 +14,10 @@ class Segmentation():
     
         # Define the available operations
         self.operations = {
-            "thresholding": Thresholding()
+            "thresholding": Thresholding(),
+            "kmeans": KMeans(),
+            "gmm": GMM(),
+            "watershed": Watershed()
         }
 
 
@@ -56,6 +59,3 @@ class Segmentation():
 
 
         return outputs
-
-
-

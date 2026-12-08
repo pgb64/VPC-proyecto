@@ -1,0 +1,50 @@
+# Verdes de config_0 (190 + dilation 5x5 + denoise) | Rojas de optuna (149 + closing 15x15)
+config_name: config_mix_1_g0_ropt
+mode: null
+data:
+  img_config:
+    size: 95
+    config:
+      flags: 256
+pipelines:
+  green_apples:
+    prepro_config:
+      noise_removal: {}
+      color_conversion:
+        name: COLOR_RGB2LAB
+      channel_selection:
+        ch: 2
+    sm_config:
+      thresholding:
+        thresh: 190
+        maxval: 255
+        type: 0
+    postpro_config:
+      morfo:
+        ksize:
+        - 5
+        - 5
+        op: dilation
+        config: {}
+  red_apples:
+    prepro_config:
+      color_conversion:
+        name: COLOR_RGB2LAB
+      channel_selection:
+        ch: 1
+    sm_config:
+      thresholding:
+        thresh: 149
+        maxval: 255
+        type: 0
+    postpro_config:
+      morfo:
+        ksize:
+        - 15
+        - 15
+        op: closing
+        config: {}
+metrics_config:
+  csv: null
+  save_dir: null
+ 

@@ -1,3 +1,0 @@
-config,acc,precision,recall,f1,iou
-apple_segmentation_train,0.966,0.723,0.659,0.687,0.524
-apple_segmentation_test,0.976,0.52,0.464,0.438,0.294

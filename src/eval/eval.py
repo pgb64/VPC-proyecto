@@ -7,7 +7,12 @@ from pathlib import Path
 
 # Get masks path
 root = Path.cwd().parents[1]
+print(root)
 MASK_DIR = os.path.join(root, "dataset/masks")
+
+# Storing dirs
+BASE_IMAGES = './results/apple_segmentation/'  
+BASE_CSV = './results/metrics/'  
 
 GREEN = [0, 255, 0]
 RED = [255, 0, 0]
@@ -134,7 +139,7 @@ class Metrics:
         return results
 
     
-    def save_colored_image(self, comps: np.ndarray, folder: str) -> None:
+    def save_colored_image(self, comps: np.ndarray, specific_folder: str) -> None:
         """
             Function aimed to save the colored image 
             created before
@@ -142,18 +147,20 @@ class Metrics:
             Params:
                 comps(np.ndarray):
                     The colored arrays (b, h, w, ch)
-                folder(str):
+                specific_folder(str):
                     The target folder
         """
         # Ensure dir
-        self.ensure_dir(path = folder)
+        path = os.path.join(BASE_IMAGES, specific_folder)
+        self.ensure_dir(path = path)
+
 
         # Store each image as BGR
         for i in range(len(comps)):
-            cv.imwrite(f"{folder}/img_{i:03d}.png", cv.cvtColor(comps[i], cv.COLOR_RGB2BGR))
+            cv.imwrite(f"{path}/img_{i:03d}.png", cv.cvtColor(comps[i], cv.COLOR_RGB2BGR))
     
     
-    def save_csv(self, result: dict[str, float], name: str, csv_path: str) -> None:
+    def save_csv(self, result: dict[str, float], name: str) -> None:
         """  
             Function aimed to save results as csvs
             
@@ -161,19 +168,17 @@ class Metrics:
                 result(dict(str, float)):
                     The dictionary of results
                 name(str):
-                    The name of the file
-                csv_path(str):
-                    The csv path
+                    The config name
             Returns:
                 None:
                     No value is returned
         
         """ 
         # Ensure  dir 
-        self.ensure_dir(path = csv_path)
-        full_path = os.path.join(csv_path, "metrics.csv")
+        self.ensure_dir(path = BASE_CSV)
+
         # Work with csv
-        with open(full_path, "a+") as f:
+        with open(BASE_CSV + 'metrics.csv', "a+") as f:
             # Locate pointer in row one
             f.seek(0)
             # Check emptyness
@@ -184,7 +189,7 @@ class Metrics:
             f.write(name + "," + ",".join(str(v) for v in result.values()) + "\n")
 
     def evaluate(self, predictions: list[np.ndarray], masks:list[np.ndarray],info:bool = True , 
-                 csv: tuple[str, str] = None,  save_dir: str  = None) -> dict[str, float]:
+                 csv: str = None,  save_dir: str  = None) -> dict[str, float]:
         """  
             Function aimed to evaluate predictions
 
@@ -195,8 +200,8 @@ class Metrics:
                     The list of masks (n, h, w, c)
                 info(bool):
                     The info prints
-                csv(tuple(str, str)):
-                    The tuple of csv path and name
+                csv(str):
+                    The name of the configuration
                 save_dir(str):
                     The path to save data at
                     Default value is None
@@ -241,11 +246,10 @@ class Metrics:
         # Store scores in csv
         if csv:
             # Get path and name
-            csv_path, name = csv
-            self.save_csv(result, name, csv_path)
+            self.save_csv(result = result, name = csv)
         # Store colored images
         if save_dir:
-            self.save_colored_image(comps, folder = save_dir)
+            self.save_colored_image(comps, specific_folder = save_dir)
 
     
         return comps, result

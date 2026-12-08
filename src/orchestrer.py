@@ -18,8 +18,7 @@ class Orchestrer():
 
         # Prepare data
         self.data_config = config.get('data')
-        self.mode = self.data_config.get('mode', True)
-
+        self.mode = self.config.get('mode', "train")
         self.acquire_data()
 
         # Metrics config
@@ -30,6 +29,22 @@ class Orchestrer():
         self.initialize()
 
 
+    def retrieve_data(self)->tuple[list[np.ndarray]]:
+        """     
+            Function aimed to act as a 
+            getter for images and masks
+
+            Returns:
+                images(list[np.ndarray]):
+                    The images
+                masks(list[np.ndarray]):
+                    The masks
+        """
+
+        return self.images.copy(), self.masks.copy()
+
+
+    
     def acquire_data(self)->None:
         """  
             Function aimed to acquire images
