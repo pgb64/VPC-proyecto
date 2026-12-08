@@ -76,7 +76,7 @@ class KMeans(BasePP):
         # Keep pixels considered as apple -> index in the specified channel (study knowledge)
         mask = centers[labels.ravel(), col] >= min_center
         if params.get('inverse', False):
-            mask = ~mask
+            return ~mask.reshape(src.shape[:2]).astype(np.uint8) * 255
 
         # Check debug mode
         debug_flag = params.get("debug", False)
@@ -145,18 +145,47 @@ class GMM(BasePP):
         k = params.get("k", 3)
         col = chs.index(params.get("select_ch", 1))
         min_center = params.get("min_center", 150)
+        init_mode = params.get('basic', True)
 
         # Define features (h*w, ft)
         x = src[:, :, chs].reshape(-1, len(chs)).astype(np.float64)
 
-        # RNG generator
-        rng = np.random.default_rng(0)
-        # Initialize uniform weights (k, )
-        weights = np.full(k, 1 / k)
-        # Initialize mean from data (k, c)
-        means = x[rng.choice(len(x), size = k, replace = False)]
-        # Initialize variance (k, c)
-        var = np.repeat((x.var(axis = 0) + 1)[None, :], k, axis = 0)
+        if init_mode:
+            # RNG generator
+            rng = np.random.default_rng(0)
+            # Initialize uniform weights (k, )
+            weights = np.full(k, 1 / k)
+            # Initialize mean from data (k, c)
+            means = x[rng.choice(len(x), size = k, replace = False)]
+            # Initialize variance (k, c)
+            var = np.repeat((x.var(axis = 0) + 1)[None, :], k, axis = 0)
+
+        else:
+            # Initialize means using K-Means centroids
+            criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 50, 0.5)
+
+            _, labels, centers = cv.kmeans(
+                x.astype(np.float32),
+                k,
+                None,
+                criteria,
+                10,
+                cv.KMEANS_PP_CENTERS
+            )
+
+            # Get means
+            means = centers.astype(np.float64)
+
+            # Initialize weights: based on cluster size
+            nk = np.bincount(labels.ravel(), minlength = k)
+            weights = nk / len(x)
+
+            # Initialize variances: use cluster variances
+            var = np.zeros((k, x.shape[1]))
+
+            for i in range(k):
+                cluster = x[labels.ravel() == i]
+                var[i] = cluster.var(axis=0) + 1
 
         # Expectation-Maximization 
         for _ in range(params.get("iters", 20)):
@@ -173,8 +202,17 @@ class GMM(BasePP):
         # Decode gaussian belonging
         labels = self.posterior(x = x, weights = weights, means = means, var = var).argmax(axis = 1)
 
+
         # Mark apple-like means
         mask = means[labels, col] >= min_center
+
+        # Switch debug mode
+        if params.get('debug') is True:
+            return x, labels, means, mask.reshape(src.shape[:2]).astype(np.uint8) * 255
+
+        if params.get('inverse', False):
+            return ~mask.reshape(src.shape[:2]).astype(np.uint8) * 255
+        
 
         return mask.reshape(src.shape[:2]).astype(np.uint8) * 255
 
