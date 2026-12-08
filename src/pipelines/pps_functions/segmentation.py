@@ -66,15 +66,22 @@ class KMeans(BasePP):
         col = chs.index(params.get("select_ch", 1))
         min_center = params.get("min_center", 150)
 
-        # Define features (pixels x channels)
+        # Define features (H, W, C) -> (H*W, C)
         features = src[:, :, chs].reshape(-1, len(chs)).astype(np.float32)
 
         # Apply K-means
         criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 50, 0.5)
-        _, labels, centers = cv.kmeans(features, k, None, criteria, 3, cv.KMEANS_PP_CENTERS)
+        _, labels, centers = cv.kmeans(features, k, None, criteria, 10, cv.KMEANS_PP_CENTERS)
 
-        # Keep pixels whose cluster is apple
+        # Keep pixels considered as apple -> index in the specified channel (study knowledge)
         mask = centers[labels.ravel(), col] >= min_center
+        if params.get('inverse', False):
+            mask = ~mask
+
+        # Check debug mode
+        debug_flag = params.get("debug", False)
+        if debug_flag is True:
+            return features, labels, centers, mask.reshape(src.shape[:2]).astype(np.uint8) * 255
 
         return mask.reshape(src.shape[:2]).astype(np.uint8) * 255
 
@@ -93,17 +100,18 @@ class GMM(BasePP):
 
             Params:
                 x(np.ndarray):
-                    The features (n, d)
+                    The features (n, c)
                 weights(np.ndarray):
                     The gaussian weights (k, )
                 means(np.ndarray):
-                    The gaussian means (k, d)
+                    The gaussian means (k, c)
                 var(np.ndarray):
-                    The gaussian variances (k, d)
+                    The gaussian variances (k, c)
             Returns:
                 probs(np.ndarray):
                     The probabilities (n, k)
         """
+        # Work with sum of logs
 
         # Log of weight * N(x | mean, var) -> (n, k)
         log_p = np.log(weights) - 0.5 * (np.log(2 * np.pi * var).sum(axis = 1) + ((x[:, None] - means) ** 2 / var).sum(axis = 2))
@@ -118,12 +126,13 @@ class GMM(BasePP):
         """
             Function aimed to segment an image using
             a Gaussian Mixture Model fitted with EM.
+
             Apple gaussians are those whose mean
             in 'select_ch' reaches 'min_center'
 
             Params:
                 src(np.ndarray):
-                    The input image (h, w, c)
+                    The input image (h, w, ft)
                 params(dict):
                     The configuration dict
             Returns:
@@ -137,16 +146,19 @@ class GMM(BasePP):
         col = chs.index(params.get("select_ch", 1))
         min_center = params.get("min_center", 150)
 
-        # Define features (pixels x channels)
+        # Define features (h*w, ft)
         x = src[:, :, chs].reshape(-1, len(chs)).astype(np.float64)
 
-        # Initialize: equal weights, random means, global variance
+        # RNG generator
         rng = np.random.default_rng(0)
+        # Initialize uniform weights (k, )
         weights = np.full(k, 1 / k)
+        # Initialize mean from data (k, c)
         means = x[rng.choice(len(x), size = k, replace = False)]
-        var = np.tile(x.var(axis = 0) + 1, (k, 1))
+        # Initialize variance (k, c)
+        var = np.repeat((x.var(axis = 0) + 1)[None, :], k, axis = 0)
 
-        # EM iterations
+        # Expectation-Maximization 
         for _ in range(params.get("iters", 20)):
 
             # E-step: probability of each pixel per gaussian
@@ -158,10 +170,10 @@ class GMM(BasePP):
             means = (probs.T @ x) / nk[:, None]
             var = (probs.T @ x ** 2) / nk[:, None] - means ** 2 + 1
 
-        # Assign each pixel to its most likely gaussian
+        # Decode gaussian belonging
         labels = self.posterior(x = x, weights = weights, means = means, var = var).argmax(axis = 1)
 
-        # Keep pixels whose gaussian is apple
+        # Mark apple-like means
         mask = means[labels, col] >= min_center
 
         return mask.reshape(src.shape[:2]).astype(np.uint8) * 255
@@ -192,34 +204,36 @@ class Watershed(BasePP):
                     The segmented mask (h, w)
         """
 
-        # Threshold the channel
+        # Threshold the channel to inspect
         mask = (src[:, :, params.get("ch", 1)] > params.get("thresh", 150)).astype(np.uint8) * 255
 
-        # Remove small noise
+        # Remove small noise->dilation + erosion
         kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, tuple(params.get("open_ksize", [5, 5])))
         mask = cv.morphologyEx(src = mask, op = cv.MORPH_OPEN, kernel = kernel)
 
-        # Check there is something to segment
+        # Check if there is something to segment
         if mask.max() == 0:
             return mask
 
-        # Sure background: dilated mask
+        # Dilate bg
         kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, tuple(params.get("bg_ksize", [15, 15])))
         sure_bg = cv.dilate(src = mask, kernel = kernel)
 
-        # Sure foreground: far from the mask border
+        # Distance transform to ensure appleness
         dist = cv.distanceTransform(mask, cv.DIST_L2, 5)
         sure_fg = (dist > params.get("fg_ratio", 0.5) * dist.max()).astype(np.uint8) * 255
 
-        # Markers: 1 background, 2.. apples, 0 unknown
+        # Get markers from connected components (0: bg)
         _, markers = cv.connectedComponents(sure_fg)
+        # Since 0 is unk  for ws
         markers = markers + 1
+        # Filter markers: sure bg not fg:0
         markers[(sure_bg > 0) & (sure_fg == 0)] = 0
 
         # Apply watershed over the image
         markers = cv.watershed(src, markers)
 
-        # Apples are every region except background and borders
+        # Keep only detected objects
         output = markers > 1
 
         return output.astype(np.uint8) * 255

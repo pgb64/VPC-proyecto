@@ -145,9 +145,9 @@ class NoiseRemoval(BasePP):
         sky = sky & ~protect_green & ~protect_red
 
         # Combine wood, sky and environment exclusion
-        sky = sky.astype(bool)
-        green = green.astype(bool)
-        brown = brown.astype(bool)
+        sky = sky.astype(np.bool)
+        green = green.astype(np.bool)
+        brown = brown.astype(np.bool)
         preserve = ~(sky | green | brown)
 
         # Apply mask to smoothed picture
