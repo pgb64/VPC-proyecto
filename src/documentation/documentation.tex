@@ -8,9 +8,13 @@
 \usepackage{booktabs}
 \usepackage{subcaption}
 \usepackage{xcolor}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 \renewcommand\UrlFont{\color{blue}\rmfamily}
-\graphicspath{{figures/}}
+\graphicspath{{imgs/}}
+
+% Autores unidos con "y" en lugar de "and"
+\renewcommand{\andname}{y}
+\renewcommand{\lastandname}{\unskip\ y}
 
 \begin{document}
 \pagestyle{plain}
@@ -22,6 +26,7 @@
 \institute{Universidad de Alicante. Visión por Computador I}
 
 \maketitle
+\thispagestyle{plain}
 
 \begin{abstract}
 \end{abstract}
@@ -91,6 +96,62 @@ daría un mejor resultado, pero no reflejaría cómo se comportaría el sistema
 en un huerto real.
 
 \section{Métricas}\label{sec:metricas}
+
+La evaluación se hace píxel a píxel, comparando la máscara predicha con la de
+referencia. Cada píxel cae en una de cuatro categorías: verdadero positivo
+($TP$, manzana detectada), falso positivo ($FP$, fondo marcado como manzana),
+falso negativo ($FN$, manzana no detectada) y verdadero negativo ($TN$, fondo
+bien descartado). A partir de estos recuentos calculamos, para cada imagen, las
+siguientes métricas, y después promediamos sobre el conjunto:
+
+\begin{align*}
+  \text{Precisión} &= \frac{TP}{TP + FP} &
+  \text{Recall}    &= \frac{TP}{TP + FN} \\[4pt]
+  F_1 &= \frac{2 \cdot \text{Precisión} \cdot \text{Recall}}{\text{Precisión} + \text{Recall}} &
+  \text{IoU} &= \frac{TP}{TP + FP + FN}
+\end{align*}
+
+\begin{itemize}
+  \item \textbf{Precisión}: de todo lo que marcamos como manzana, qué parte lo
+  es realmente. Penaliza las falsas detecciones.
+  \item \textbf{Recall}: de todos los píxeles de manzana, qué parte
+  encontramos. Penaliza las manzanas perdidas.
+  \item \textbf{$F_1$}: media armónica de las dos anteriores. Solo es alta si
+  ambas lo son, por lo que resume el equilibrio que buscamos.
+  \item \textbf{IoU}: solapamiento entre predicción y
+  referencia. Es la métrica más exigente y la que usamos para comparar
+  configuraciones.
+\end{itemize}
+
+No utilizamos la exactitud como criterio: las
+manzanas ocupan una fracción muy pequeña de la imagen y un sistema que no
+marcase nada obtendría valores cercanos a 1.
+
+\subsection*{Visualización de la máscara}
+
+Para analizar los errores de forma cualitativa, cada predicción se representa
+coloreando sus píxeles según la categoría a la que pertenecen. Así se ve de un vistazo dónde se
+equivoca el sistema: los falsos positivos suelen aparecer en hojas iluminadas o
+en el suelo, y los falsos negativos en los bordes y en las zonas en sombra de
+las manzanas.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.55\textwidth}
+    \includegraphics[width=\linewidth]{metricas_ejemplo.png}
+  \end{minipage}%
+  \hspace{1.2em}%
+  \begin{minipage}{0.3\textwidth}
+    \small
+    \renewcommand{\arraystretch}{1.6}
+    \begin{tabular}{@{}l@{\hspace{0.6em}}l@{}}
+      \fcolorbox{black}{green}{\rule{0pt}{6pt}\rule{6pt}{0pt}} & Verdadero positivo \\
+      \fcolorbox{black}{red}{\rule{0pt}{6pt}\rule{6pt}{0pt}}   & Falso positivo \\
+      \fcolorbox{black}{blue}{\rule{0pt}{6pt}\rule{6pt}{0pt}}  & Falso negativo \\
+      \fcolorbox{black}{black}{\rule{0pt}{6pt}\rule{6pt}{0pt}} & Verdadero negativo
+    \end{tabular}
+  \end{minipage}
+\end{figure}
 
 \section{Arquitectura}\label{sec:arquitectura}
 
