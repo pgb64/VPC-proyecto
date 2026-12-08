@@ -150,14 +150,9 @@ class NoiseRemoval(BasePP):
         brown = brown.astype(np.bool)
         preserve = ~(sky | green | brown)
 
-
-        mask = np.zeros_like(src)
-        # Indices
-        indices = (h>75) & (h<=255)
-
         # Apply mask to smoothed picture
         cleaned = smoothed.copy()
-        cleaned[indices] = 0
+        cleaned[~preserve] = 0
 
     
         return cleaned
