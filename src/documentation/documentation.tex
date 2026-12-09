@@ -6,15 +6,23 @@
 \usepackage{graphicx}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage{threeparttable}
 \usepackage{subcaption}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \renewcommand\UrlFont{\color{blue}\rmfamily}
 \graphicspath{{imgs/}}
 
-% Autores unidos con "y" en lugar de "and"
 \renewcommand{\andname}{y}
 \renewcommand{\lastandname}{\unskip\ y}
+
+\usepackage[
+    a4paper,
+    margin=2.5cm,
+    headheight=14pt,
+    headsep=0.5cm,
+    footskip=1cm
+]{geometry}
 
 \begin{document}
 \pagestyle{plain}
@@ -134,9 +142,8 @@ siguientes métricas, y después promediamos sobre el conjunto:
   configuraciones.
 \end{itemize}
 
-No utilizamos la exactitud como criterio: las
-manzanas ocupan una fracción muy pequeña de la imagen y un sistema que no
-marcase nada obtendría valores cercanos a 1.
+En cuanto a la métrica principal, denotar el que se ha elegido el IoU puesto que no tiene en cuenta los verdaderos negativos. En estas imágenes el fondo ocupa la mayor parte de los píxeles, así que la exactitud saldría alta aunque se perdieran manzanas. Además, el IoU penaliza a la vez las falsas detecciones y las manzanas perdidas, lo que equilibra precisión y exhaustividad, en esencia, es más estricto que el F1.
+
 
 \subsection*{Visualización de la máscara}
 
@@ -259,7 +266,7 @@ Consecuentemente, el proceso de denoising  auna una voluntad de suavizado junto 
 Tal y como se encuentra  planteado el flujo experimental empírico, se dispone el que su objetivo último sea la localización de regiones dentro del espectro cromático considerado que sean hábiles en el ejercicio de la labor de separación dispuesta. Fruto de dicha búsqueda, se localizó la convergencia en CIELAB como espacio seleccionado y sobre que se definieron las regiones específicas sobre que las distintas clases de manzanas podrían llegar a estar ubicadas. En el caso de las verdes, se ubicó una región cercana a 190 sobre el canal $b$, mientras que la exploración de las rojas respondió a valores de $a$ alrededor de 140. Dichos puntos serán los que funden tanto una segmentación directa vía umbralización global, como la  disposición de una heurística sobre que poder decodificar los grupos generados por las labores de clustering ejercidas en base a los modelos planteados.
 
 
- De manera relativa a estas últimas, notar el que fueron sometidas  a una labor exploratoria fundada en base a los descubrimientos básicos ejercidos sobre el espacio LAB. Respecto a K-Means (recogida en \texttt{seg\_kmeans.ipynb}), se dispuso una metodología de evaluación que tuvo una vertiente tanto cualitativa como cuantitativa. Se proveyó pues una inspección inicial del espacio de características de los píxeles de interés, así como una gráfica representativa de la evolución de la compacidad de los clusters generados, dada en base a la progresión de la $\textbf{WCSS}$ y conocida por el nombre de elbow method. Fue pues sobre dicha base conceptual que se ejerció un ajuste empírico apoyado sobre las métrica dispuestas y que acabó por extenderse hacia  los espacios de color HSV e YCrCb.
+ De manera relativa a estas últimas, notar el que fueron sometidas  a una labor exploratoria fundada en base a los descubrimientos básicos ejercidos sobre el espacio LAB. Respecto a K-Means (recogida en \texttt{seg\_kmeans.ipynb}), se dispuso una metodología de evaluación que tuvo una vertiente tanto cualitativa como cuantitativa. Se proveyó pues una inspección inicial del espacio de características de los píxeles de interés, así como una gráfica representativa de la evolución de la compacidad de los clusters generados, dada en base a la progresión de la $\textbf{WCSS}$ y conocida por el nombre de elbow method. Fue pues sobre dicha base conceptual que se ejerció un ajuste empírico apoyado sobre las métricas dispuestas y que acabó por extenderse hacia  los espacios de color HSV e YCrCb.
 
 Guardando cierta distancia con la primera, la metodología empleada para la exploración de GMM fue prácticamente idéntica. Sin embargo, y gracias a la secuencialidad con que se ejerció el proceso, se notó la existencia de ciertas regiones de interés que, dado el inductive bias que la minimización del $\textbf{WCSS}$ imponía sobre la morfología de los clusters en K-Means, no era posible cubrir o alcanzar al ejercer el hard-decoding en base a la heurística provista por los puntos aproximados obtenidos para cada tipo de manzanas durante el estudio previo. Consecuentemente, la principal aportación de GMM fue el tratar de llenar dicho gap y proveer una mayor flexibilidad en lo que a la disposición de formas refiere.  Además, y fruto del colapso de las gaussianas propuestas como centroides, en el ajuste de la rama empírica se propuso una heurística de inicialización de los clusters provista por el empleo de K-Means, disponiendo así de una base formal sobre que GMM podría trabajar adecuadamente.
 
@@ -407,7 +414,7 @@ conjunto de test, que no interviene en ninguna de las dos fases.
 
 \subsection{Combinaciones seleccionadas}
 
-Del mismo modo que existen dos vertientes experimentales, lo propio se extiende a la gestión de las configuraciones compositivas del pipeline, esto es, se localiza un subset dispuesto para aquellas fruto del análisis empírico y otro para las provenientes del ejercicio del tuning de parámetros.
+Del mismo modo que existen dos vertientes experimentales, lo propio se extiende a la gestión de las configuraciones compositivas del pipeline, esto es, se localiza un subset dispuesto para aquellas fruto del análisis empírico manual y otro para las provenientes del ejercicio del tuning de parámetros.
 
 Respecto a las primeras, se encuentra un total de 6 parametrizaciones que surgen como fruto de un enfoque mixto en que se combinaron los métodos de Machine Learning y la umbralización global ejercida en base al conocimiento empírico adquirido; integradas en ocasiones junto con operaciones morfológicas como la dilatación o el cierre, siendo esta última un proceso secuencial de  erosión y posterior dilatación. Sea pues el siguiente listado esencial:
 
@@ -419,13 +426,11 @@ Son aquellas en las que el proceso de KMeans desempeña un papel fundamental den
 
 Respecto a la otra de las vertientes, esto es, la de las manzanas rojas, se confió en el ejercicio de una umbralización global sobre el canal A de LAB de acuerdo con los límites o thresholds obtenidos de manera empírica para dicha tarea.
 
-Lo que realmente generó un pivotaje real, y en base al cual se construyeron 4 de las 6 combinaciones, fue la inclusión y la variación del kernel de la operación de closing dispuesta en la decodificación de las manzanas rojas,  tratando  esto último de rellenar los posibles huecos producidos por la supresión de píxeles afectados por la sobrexposición durante el preprocesado. A su vez, y con objeto de romper un poco con la dinámica impuesta, se dispuso una última configuración que se concretó en la clusterización de la rama relativa a las rojas sobre el canal A en el espacio de características AB construido sobre LAB, mientras que sobre las verdes se aplicó una umbralización de acuerdo con los valores empíricamente conformados.
+Lo que realmente generó un pivotaje real, y en base al cual se construyeron 4 de las 6 combinaciones, fue la inclusión y la variación del kernel de la operación de dilatación dispuesta en la decodificación de las manzanas rojas,  tratando  esto último de rellenar los posibles huecos producidos por la supresión de píxeles afectados por la sobrexposición durante el preprocesado. A su vez, y con objeto de romper un poco con la dinámica impuesta, se dispuso una última configuración que se concretó en la clusterización de la rama relativa a las manzanas rojas sobre el canal A en el espacio de características AB construido sobre LAB, mientras que sobre las verdes se aplicó una umbralización de acuerdo con los valores empíricamente conformados.
 
 \item{\textbf{Configuraciones basadas en GMM}}
 
-En cuanto a GMM, simplemente se conformó una pareja de configuraciones que alternó la atribución de clustering y thresholding entre las ramas presentes en nuestro pipeline bicomponente. Respecto al thresholding, fue acorde con lo que previamente había sido explorado y el clustering operó sobre el espacio LAB, empleando LB y decodificando sobre B en el caso de las verdes, mientras que en el  de las rojas el espacio 2D se conformó según AB y se decodificó de acuerdo con A.
-
-
+En cuanto a GMM, simplemente se construyó una pareja de configuraciones que alternó la atribución de clustering y thresholding entre las ramas presentes en nuestro pipeline bicomponente. Respecto al thresholding, fue acorde con lo que previamente había sido explorado y el clustering operó sobre el espacio LAB, empleando LB y decodificando sobre B en el caso de las verdes, mientras que en el  de las rojas el espacio 2D se conformó según AB y se decodificó de acuerdo con A.
 \end{itemize}
 
 
@@ -456,7 +461,7 @@ O1 & KM $k=6$, $\geq186$; med.~$5$; cierre~$29$ & KM $k=6$, $\geq154$; elim.; di
 
 \begin{itemize}
 
-\item{\textbf{Configuraciones del grid search}}
+\item{\textbf{Configuraciones del Grid Search}}
 
 Son las tres configuraciones con mayor IoU sobre el conjunto de entrenamiento. Comparten la rama verde, que es la que más condiciona el
 resultado: K-means con $k=6$, filtro de mediana de $5\times5$ y cierre de
@@ -484,24 +489,142 @@ generalice o si solo se adapta a las imágenes con las que se ha buscado.
 
 \section{Discusión de resultados}\label{sec:discusion}
 
+Dispuestas las distintas configuraciones, cabe atender a un análisis tanto métrico como semántico de la bondad que a cada una de estas se asocia sobre el conjunto de test. Con objeto de ser acorde con la estructuración del informe, dicha evaluación será ejercida sobre cada una de las ramas presentadas, esto es, sobre la empírica manual y sobre la conformada en base a la búsqueda automática.
+
+
+
 \subsection{Sobre la rama exploratoria}
 
+Dada la naturaleza exploratoria del análisis acontecido, existe una  probabilidad considerable de que la secuencia de decisiones tomadas  haya actuado como un agente limitante o cota superior del rendimiento alcanzable en términos de la métrica  principal de evaluación. Dicho de otra manera, la composición o morfología concreta que el pipeline ha adoptado restringe el espacio de resultados a un subconjunto de la función de score sobre que no tenemos conocimiento acerca de su optimalidad.
 
 \begin{table}[htbp]
 \centering
+\begin{threeparttable}
 \caption{Resultados en Test de la rama exploratoria}
 \label{tab:exploratoria}
 \small
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Operación & Kernel & Precisión & Recall & $F_1$ & IoU \\
+Configuración & Kernel & Precisión & Recall & $F_1$ & IoU \\
 \midrule
- & -- & 0,874 & 0,493 & 0,627 & 0,417 \\
-KMEANS RAW & $5\times5$ & 0,802 & 0,660 & 0,724 & 0,568 \\
-KMEANS DILATION (5,5) & $8\times8$ & 0,913 & 0,463 & 0,614 & 0,443 \\
-KMEANS DILATION (7,7) & $8\times8$ & 0,913 & 0,463 & 0,614 & 0,443 \\
-KMEANS REVERSE RAW & $8\times8$ & 0,913 & 0,463 & 0,614 & 0,443 \\
+KMEANS RAW & $0\times0$ & 0.702 & 0.467 & 0.528 & 0.374\\
+KMEANS DILATION & $5\times5$ & 0.606 & 0.608 & 0.569 & 0.407\\
+KMEANS DILATION & $7\times7$ & 0.560 & 0.655 & 0.565 & 0.402\\
+KMEANS REVERSE RAW & $5\times5$ & 0.446 & 0.626 & 0.453 & 0.317\\
+GMM GREEN THRESH & $0\times0$ & 0.341 & 0.422 & 0.297 & 0.194\\
+GMM RED THRESH & $0\times0$ & 0.712 & 0.414 & 0.484 & 0.338\\
+\bottomrule
+\end{tabular}
 
+\begin{tablenotes}
+\footnotesize
+\item Nota: Los kernels denotados refieren a su aplicación sobre la bifurcación roja
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+Dicho esto, y tal y como se puede localizar en la tabla, existen divergencias significativas entre las diferentes configuraciones evaluadas. En el caso de las configuraciones que integran KMeans, se expone la presencia de un  incremento del recall provisto por la aplicación de la operación de dilatación, hecho el cual queda patente en la comparativa de la configuración raw  (0.467) respecto a aquellas que toman valores crecientes de kernel (0.606, 0.560). Sin embargo, dicho incremento auspicia un decremento de la precisión, dejando patente pues que el rellenado de esas regiones circulares  que se habían converido en anillos supone a su vez la posible introducción de falsos positivos en el proceso. Dicho esto, cabe destacar que la configuración que se sirve de un kernel de 5x5  proporciona los mejores resultados, no solo a nivel de KMeans, sino de todo el conjunto considerado. Expone tanto el mejor equilibrio entre precesión y recall (0.569) como el mayor grado de solape entre la superficie de interés y la predicha (0.407). De esta manera, se denota el que esa tendencia incremental de la calidad no sea un proceso lineal al aumento del tamaño del kernel de dilatación.
+
+
+Por otro lado, y en lo que respecta a las parametrizaciones que integran GMM como método de segmentación, se localiza un rendimiento que, de manera generalizada, es significativamente inferior al planteado por el grupo anterior de configuraciones. De manera concreta, la aplicación conjunta de GMM sobre las manzanas rojas y la segmentación global sobre las  verdes sucede en el desempeño más pobre de todos los presentados. Si bien la situación mejora significativamente si se invierte la dirección del planteamiento de segmentación,
+
+
+
+
+\subsection{Sobre la rama automática}\label{sec:disc_auto}
+
+El grid search evalúa 256 combinaciones sobre el conjunto de entrenamiento,
+con una IoU que va de $0{,}367$ a $0{,}507$. Más que la mejor combinación,
+interesa qué decisiones explican esa diferencia. Del análisis se extraen tres
+patrones.
+
+\paragraph{La rama verde decide el resultado.}
+Al descomponer la varianza de la IoU según el pipeline de cada rama
+(figura~\ref{fig:varianza}), la rama verde explica el 92\,\% de la
+variación, la roja el 6\,\% y la interacción entre ambas apenas un
+1\,\%. Fijada la rama verde, cambiar la roja mueve la IoU como mucho
+$0{,}015$, y la dilatación roja no modifica la media. Las manzanas rojas
+destacan con claridad en el canal $Cr$, de modo que casi cualquier opción las
+separa bien. Las verdes  en cambio, se confunden con hojas y zonas iluminadas,
+y ahí es donde cada decisión marca la diferencia. Además, al ser la
+interacción casi nula, ambas ramas pueden ajustarse por separado.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{p1a_varianza.pdf}
+\caption{Porcentaje de la varianza de la IoU (train).}
+\label{fig:varianza}
+\end{figure}
+
+\paragraph{K-means y el cierre son dos mejoras que se suman.}
+Dentro de la rama verde, la figura~\ref{fig:verde_strip} separa las
+combinaciones en bloques. K-means supera a la umbralización fija del canal
+$b$ en $0{,}041$ de IoU media, con $k=6$ como mejor opción, y el cierre de
+$21\times21$ desplaza todos los bloques hacia la derecha, entre $0{,}034$ y
+$0{,}059$ según el método. Ambos efectos son prácticamente aditivos, por lo
+que la mejor zona del espacio combina los dos. La explicación está en el
+equilibrio entre precisión y recall: en el 86\,\% de las combinaciones la
+precisión supera al recall, es decir, la máscara acierta en lo que marca pero
+deja parte de cada manzana sin cubrir. El cierre rellena esos huecos y eleva el
+recall medio de $0{,}552$ a $0{,}627$ a cambio de bajar la precisión solo de
+$0{,}725$ a $0{,}698$, lo que se traduce en una IoU media de $0{,}451$ frente a
+$0{,}403$. El filtro previo, en cambio, influye poco ($\leq0{,}013$).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{grid_verde_strip.pdf}
+\caption{IoU (train) de las 256 combinaciones agrupadas por el método de
+segmentación de la rama verde, con y sin cierre.}
+\label{fig:verde_strip}
+\end{figure}
+
+\paragraph{El grid search llega a un techo.}
+Las 48 mejores combinaciones usan K-means con cierre en la rama verde
+(figura~\ref{fig:top100}), y a partir de ahí aparecen intercaladas K-means
+sin morfología y la umbralización con cierre. Las cuatro primeras comparten la
+rama verde y quedan separadas por apenas $0{,}005$, porque solo cambian en la
+rama roja. Con las opciones discretas de la
+rejilla no se puede mejorar más; por eso el ajuste fino con Optuna parte de
+esta estructura y solo varía sus parámetros numéricos (número de grupos,
+valor mínimo del centro y tamaño de los kernels).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{p2c_top.pdf}
+\caption{IoU (train) de las 100 mejores combinaciones del grid search según
+la configuración de la rama verde.}
+\label{fig:top100}
+\end{figure}
+
+\clearpage
+\paragraph{Configuraciones finales.}
+\begin{itemize}
+\item[$\cdot$] En entrenamiento las cuatro configuraciones quedan prácticamente
+empatadas (tabla~\ref{tab:final_auto}) y O1, la propuesta de Optuna, es la
+mejor por solo $0{,}002$. En test, sin embargo, el orden se invierte: G1
+obtiene $0{,}423$ y O1 baja a $0{,}375$, con una caída de $0{,}134$ frente a
+los $0{,}084$ de G1.
+
+\item[$\cdot$] Optuna ajusta ocho parámetros sobre las mismas imágenes de
+búsqueda, así que su ventaja de milésimas se debe a ese subconjunto y no a una
+regla más general: sobreajusta el conjunto de entrenamiento y por eso no
+generaliza mejor en test. La configuración más robusta es, por tanto, G1, la
+mejor del grid search.
+\end{itemize}
+
+\begin{table}[!h]
+\centering
+\caption{IoU de las configuraciones finales de la rama automática.}
+\label{tab:final_auto}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Config. & Train & Test \\
+\midrule
+G1 & 0,507 & \textbf{0,423} \\
+G2 & 0,501 & 0,293 \\
+G3 & 0,502 & 0,359 \\
+O1 & \textbf{0,509} & 0,375 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -528,107 +651,165 @@ ayudaba en esas imágenes, al combinarla con la extracción de rojas se
 introducían falsas detecciones que anulaban parte del beneficio. Esto justifica
 evaluar la unión de las máscaras y no decidir a partir de una sola rama.
 
-\subsection{Compromiso entre precisión y recuperación}
 
-La tabla~\ref{tab:morfo} reproduce tres comparaciones conservadas en la tabla
-exploratoria de morfología de \texttt{project.ipynb}. Corresponden a esa prueba
-concreta y no a una evaluación global de los YAML finales sobre test.
+\subsection{Comparación de las dos ramas experimentales}
 
-\begin{table}[htbp]
-\centering
-\caption{Resultados parciales del estudio de morfología del notebook.}
-\label{tab:morfo}
-\small
-\begin{tabular}{@{}lccccc@{}}
-\toprule
-Operación & Kernel & Precisión & Recall & $F_1$ & IoU \\
-\midrule
-Sin morfología & -- & 0,874 & 0,493 & 0,627 & 0,417 \\
-Dilatación & $5\times5$ & 0,802 & 0,660 & 0,724 & 0,568 \\
-Cierre & $8\times8$ & 0,913 & 0,463 & 0,614 & 0,443 \\
-\bottomrule
-\end{tabular}
-\end{table}
+Las dos ramas parten del mismo problema, pero llegan a las configuraciones de
+forma distinta. En la exploratoria fuimos observando los canales, los
+histogramas y las máscaras para decidir qué regiones de color podían
+corresponder a manzanas. Ese recorrido permitió justificar los umbrales y
+utilizarlos después para interpretar los grupos de K-means y GMM. La búsqueda
+automática tomó esas primeras observaciones como punto de partida y permitió
+comparar muchas combinaciones con un mismo criterio: la IoU en entrenamiento.
 
-En esta prueba, la dilatación aumenta el recall en 0,167 y la IoU en 0,151,
-a costa de reducir la precisión en 0,072. Es coherente con una máscara inicial
-que deja parte de la fruta sin cubrir: ampliar regiones recupera píxeles reales,
-pero también incorpora fondo. El cierre obtiene mayor precisión y menor recall
-que la referencia. Los resultados justifican comparar operaciones según su
-efecto medido, en lugar de asumir que una máscara más limpia siempre es mejor.
-Tampoco permiten trasladar automáticamente el kernel elegido a otra resolución,
-a otro método de segmentación o a todo el conjunto.
+El grid search sirve, sobre todo, para separar decisiones que en una prueba
+manual pueden cambiar a la vez. Al combinar métodos, filtros y operaciones
+morfológicas se puede comprobar qué opciones merece la pena seguir ajustando.
+Optuna continúa esa búsqueda alrededor de las alternativas más prometedoras,
+afinando el número de grupos, los valores mínimos de sus centros y los tamaños
+de los filtros y de la morfología. En las configuraciones actuales, la
+eliminación del entorno sigue siendo una opción para la rama roja; por tanto,
+la diferencia entre ambas vías no consiste simplemente en aplicar o quitar
+denoising.
 
-\subsection{Alcance de las dos ramas experimentales}
+Los resultados de la rama exploratoria muestran por qué interesa evaluar cada
+decisión. En la tabla~\ref{tab:exploratoria}, añadir una dilatación de
+$5\times5$ a la rama roja aumenta la IoU de 0,374 a 0,407 y el recall de 0,467
+a 0,608, aunque reduce la precisión. Ampliarla a $7\times7$ recupera todavía
+más píxeles de fruta, pero la IoU baja a 0,402. La máscara cubre más superficie,
+pero parte de ese aumento corresponde a fondo. Tampoco la mayor flexibilidad
+de GMM se traduce en una mejora en las dos combinaciones presentadas: ambas
+quedan por debajo de la mejor combinación con K-means de esa tabla.
 
-La exploración manual aporta interpretación: permite relacionar un umbral con
-el color que se pretende detectar y entender qué grupos selecciona K-means.
-El clustering adapta los centros a cada imagen, pero mantiene una regla fija
-para decidir qué centros representan fruta. Por ello sigue siendo sensible al
-solapamiento entre colores del fondo y de las manzanas. GMM amplía las formas
-de agrupación posibles, aunque los experimentos conservados no permiten
-concluir que supere globalmente a las combinaciones seleccionadas.
+Esto ayuda a interpretar el papel de la búsqueda automática. Probar más
+configuraciones permite ajustar mejor las decisiones, pero no garantiza una
+mejora fuera de las imágenes utilizadas para seleccionarlas. Además, entre
+las propuestas cambian tanto los canales como los filtros y la segmentación.
+Una diferencia en el resultado corresponde a la combinación completa y no
+puede atribuirse por sí sola a K-means, al denoising o a Optuna.
 
-Optuna permite recorrer sistemáticamente más combinaciones de umbrales y
-morfología. Al prescindir del denoising, conserva píxeles que una exclusión
-previa podría eliminar, pero también deja más fondo disponible para producir
-falsos positivos. Una comparación entre esta rama y la manual combina varios
-factores: cambia el preprocesado y también los parámetros. Para atribuir una
-mejora exclusivamente al denoising haría falta mantener iguales las demás
-etapas y comparar con y sin él.
+\subsection{Limitaciones y valoración del conjunto de test}
 
-La selección automática puede adaptarse demasiado al subconjunto utilizado
-por el objetivo, de ahí el interés de la validación interna y de la evaluación
-posterior en test. Asimismo, los métodos de clustering añaden variabilidad por
-su inicialización y un coste iterativo que la umbralización no tiene. No se
-han conservado mediciones de tiempo que permitan cuantificar aquí ese coste.
+La principal dificultad del trabajo ha sido encontrar criterios de color que
+se mantengan útiles en imágenes distintas. Las manzanas verdes comparten tonos
+con las hojas, las sombras cambian su apariencia y las zonas sobreexpuestas
+pierden información de color. Aunque K-means y GMM ajustan sus grupos a cada
+imagen, seguimos necesitando una regla para decidir qué grupos son fruta. Si
+los colores de las manzanas y del fondo se solapan, cambiar el número de grupos
+no resuelve necesariamente la confusión.
 
-\subsection{Límites de la evidencia disponible}
+El preprocesado y la morfología también tienen límites. Excluir vegetación,
+cielo o madera puede facilitar la segmentación, pero esas reglas pueden
+descartar píxeles de manzana con una apariencia parecida. Por otra parte, un
+kernel fijo no tiene el mismo efecto sobre un fruto pequeño que sobre uno
+grande. El cierre y la dilatación ayudan a rellenar regiones, pero pueden unir
+detecciones o extenderlas hacia el fondo. A esto se añade el coste de probar
+combinaciones: el grid search cubre las opciones declaradas, mientras que las
+20 pruebas de Optuna solo exploran una parte del espacio definido. La mejor
+configuración encontrada no tiene por qué ser la mejor de todas las posibles.
 
-La copia del repositorio utilizada para esta memoria conserva configuraciones,
-gráficas y salidas exploratorias de los notebooks, pero no el CSV de resultados
-globales de entrenamiento y test. Por ello, las cifras anteriores se presentan
-con su alcance local: no se asigna una puntuación final a cada configuración ni
-se declara una ganadora entre la rama manual y Optuna. Una comparación global
-requiere ejecutar las configuraciones sobre las mismas imágenes y registrar
-precisión, recall, $F_1$ e IoU, separando validación interna y test.
+Todos los ajustes se realizaron a partir del conjunto de entrenamiento. Las
+imágenes y las máscaras de test no se utilizaron para elegir los umbrales, los
+canales, los filtros ni las operaciones morfológicas. La validación interna
+de Optuna también procede de train. Una vez seleccionadas las configuraciones,
+se aplicaron a test sin volver a ajustar sus parámetros para favorecer ese
+resultado. Por tanto, las diferencias observadas en test no se incorporaron
+al diseño de las soluciones.
 
-Hay además una diferencia entre el protocolo de test reservado descrito en la
-sección~\ref{sec:dataset} y el material exploratorio: el notebook de limpieza
-incluye una inspección visual de tres imágenes de test. Esa inspección no
-constituye una evaluación global y limita la afirmación de que el conjunto
-permaneciera completamente sin observar. Para interpretar la generalización
-debe dejarse constancia de este hecho y evitar ajustar nuevos parámetros a
-partir de esas imágenes.
+Al evaluar comprobamos que las imágenes de test tenían un aspecto muy distinto
+al de las imágenes con las que habíamos trabajado, especialmente por su mayor
+oscuridad. Esto es relevante en un sistema cuya decisión depende tanto del
+color: los valores y las separaciones observados en train no tienen por qué
+mantenerse bajo otra iluminación. La validación dentro de train puede ayudar
+a detectar un ajuste excesivo a unas imágenes concretas, pero no garantiza
+que el método soporte condiciones poco representadas en ese conjunto.
+
+Desde ese punto de vista, el test es exigente y útil para poner de manifiesto
+la fragilidad del sistema, aunque resulta limitado para separar las causas de
+un cambio de rendimiento. No podemos atribuir toda diferencia entre train y
+test al sobreajuste: también interviene el cambio de condiciones entre ambos.
+Tampoco sería adecuado descartar el test por ser más difícil, porque esa
+variación puede aparecer en un huerto real. La limitación está en disponer de
+solo 30 imágenes de prueba y de un entrenamiento que no recoge suficientemente
+esa variación. Para valorar mejor la generalización harían falta más imágenes
+de distintas condiciones, representadas tanto en entrenamiento como en una
+prueba independiente, y resultados separados según esas condiciones.
 
 \section{Conclusión}\label{sec:conclusion}
 
-El trabajo construye una solución modular de segmentación clásica y un
-recorrido experimental que conecta la observación de imágenes con decisiones
-concretas de procesamiento. El estudio de canales e histogramas fundamenta los
-umbrales y la selección de grupos de K-means; la limpieza intenta reducir las
-confusiones con el entorno; y la morfología ajusta el compromiso entre recuperar
-fruta y añadir falsas detecciones. La separación entre verdes y rojas permite
-combinar criterios que un único umbral no puede representar bien.
+En esta práctica hemos comprobado qué puede ofrecer una solución clásica para
+segmentar manzanas y dónde empiezan sus dificultades. Separar el problema en
+dos ramas, una para verdes y otra para rojas, nos ha permitido utilizar
+criterios de color distintos y combinar sus detecciones. El análisis de
+histogramas dio una base para elegir umbrales e interpretar los grupos de
+clustering, mientras que el grid search y Optuna permitieron comparar y ajustar
+las combinaciones de forma más sistemática.
 
-Las dos ramas experimentales ofrecen aportaciones complementarias. Los
-notebooks explican el origen de las reglas y sus limitaciones, mientras que
-Optuna explora automáticamente combinaciones de parámetros sin la exclusión
-previa del entorno de la rama manual. Las pruebas parciales muestran que el
-postprocesado puede mejorar el solapamiento, pero también que una decisión
-beneficiosa para un color puede perjudicar la máscara conjunta. La evaluación
-debe atender a esos efectos y a la diferencia de iluminación entre conjuntos.
+Los resultados muestran que añadir complejidad no basta para mejorar la
+segmentación. En las configuraciones exploratorias evaluadas, la mayor IoU en
+test, 0,407, corresponde a combinar K-means y umbralización con una dilatación
+de $5\times5$ en la rama roja. Una dilatación mayor aumenta el recall, pero
+también las falsas detecciones, y las alternativas con GMM no mejoran esa
+combinación. El resultado depende de cómo encajan las etapas y del equilibrio
+entre recuperar fruta y marcar fondo por error.
 
-Los resultados conservados respaldan estas observaciones, aunque no permiten
-establecer una clasificación final de las configuraciones sobre test. La
-aportación principal es disponer de métodos interpretables, configuraciones
-explícitas y una evaluación común para compararlos. Como continuación, conviene
-completar la comparación global con el mismo conjunto de imágenes, medir el
-coste de ejecución y aislar mediante comparaciones controladas el efecto del
-denoising, del clustering y de la morfología. Así podrá determinarse qué
-combinación ofrece el equilibrio más adecuado para el uso previsto.
+La evaluación en test ha sido especialmente importante porque las imágenes
+presentaban condiciones diferentes a las de entrenamiento. Mantuvimos los
+parámetros elegidos con train y no los reajustamos para esas imágenes. Esto
+permite observar una limitación real de la propuesta: las reglas cromáticas
+pueden funcionar en las condiciones utilizadas para construirlas y perder
+utilidad cuando cambia la iluminación. Los resultados obtenidos no bastan
+para considerar el sistema una solución general para cualquier imagen de
+huerto.
 
-\bibliographystyle{splncs04}
-\bibliography{references}
+El trabajo deja una implementación configurable y un procedimiento para
+comparar métodos y entender sus errores. Para continuar, la prioridad sería
+ampliar la variedad de condiciones de entrenamiento y estudiar cómo reducir
+la dependencia de la iluminación. También sería útil medir los tiempos de
+ejecución y comparar cada etapa manteniendo las demás fijas. Así podríamos
+determinar qué mejoras compensan su coste y cuáles solo ayudan en un grupo
+concreto de imágenes.
+
+\section{Declaración de uso de IA}\label{sec:usoia}
+Durante la elaboración de la práctica se ha utilizado IA generativa, mediante
+Codex, como apoyo para revisar el código, localizar errores y proponer
+correcciones. También se ha empleado para corregir y reformular redacciones confusas de la
+memoria, revisar explicaciones e integrar las aportaciones de las distintas
+versiones del documento LaTeX. Su intervención ha incluido, por tanto,
+sugerencias técnicas y generación de texto.
+
+La IA no se ha utilizado como fuente de resultados experimentales ni para
+inventar valores de las métricas. Las cifras presentadas proceden de las
+ejecuciones y de los materiales del proyecto. La responsabilidad de comprobar
+las propuestas, decidir qué cambios incorporar y responder por el contenido
+final corresponde a los autores.
+
+\begin{thebibliography}{4}
+
+\bibitem{hani2020minneapple}
+H{\"a}ni, N., Roy, P., Isler, V.:
+MinneApple: A Benchmark Dataset for Apple Detection and Segmentation.
+IEEE Robotics and Automation Letters, 5(2), 852--858 (2020).
+
+\bibitem{minneapple2019dataset}
+H{\"a}ni, N., Roy, P., Isler, V.:
+MinneApple: A Benchmark Dataset for Apple Detection and Segmentation.
+Data Repository for the University of Minnesota (2019).
+Dataset disponible en:
+\url{https://doi.org/10.13020/8ecp-3r13}.
+
+\bibitem{opencvdocs}
+OpenCV:
+OpenCV 4.x Documentation.
+Documentación oficial disponible en:
+\url{https://docs.opencv.org/4.x/}.
+
+\bibitem{akiba2019optuna}
+Akiba, T., Sano, S., Yanase, T., Ohta, T., Koyama, M.:
+Optuna: A Next-generation Hyperparameter Optimization Framework.
+Proceedings of the 25th ACM SIGKDD International Conference on
+Knowledge Discovery and Data Mining, 2623--2631 (2019).
+
+\end{thebibliography}
 
 \end{document}
