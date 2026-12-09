@@ -24,6 +24,18 @@
     footskip=1cm
 ]{geometry}
 
+\usepackage{fancyhdr}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+  \fancyfoot[L]{\scriptsize
+    \href{https://github.com/pgb64/VPC-proyecto.git}
+         {https://github.com/pgb64/VPC-proyecto}}
+  \fancyfoot[R]{\small\thepage}
+}
+
 \begin{document}
 \pagestyle{plain}
 
@@ -41,13 +53,14 @@ Se estudia la segmentación de manzanas en imágenes de huerto mediante técnica
 clásicas de visión por computador. El trabajo sigue dos ramas experimentales:
 una exploración mediante notebooks, que combina análisis de color, eliminación
 conservadora del entorno, umbralización y clustering; y una búsqueda automática
-con Optuna, que ajusta umbrales y morfología sin aplicar esa eliminación previa.
+en dos fases, grid search y Optuna, que compara filtros y ajusta los parámetros
+de K-means y de las operaciones morfológicas.
 Ambas utilizan una arquitectura configurable con ramas para manzanas verdes y
 rojas, cuyas máscaras se fusionan antes de evaluarse. Los experimentos permiten
 analizar el compromiso entre falsas detecciones y fruta perdida, así como el
-papel del preprocesado y de las operaciones morfológicas. Se presentan las
-configuraciones obtenidas y las observaciones respaldadas por los resultados
-conservados, distinguiendo las pruebas exploratorias de la evaluación global.
+papel del preprocesado y de las operaciones morfológicas. Se comparan las configuraciones seleccionadas en entrenamiento y test. La mayor IoU en test es 0,423, obtenida por una configuración del grid search.
+Los resultados muestran la sensibilidad de los métodos al cambio de
+condiciones entre ambos conjuntos.
 \end{abstract}
 
 \section{Introducción}\label{sec:intro}
@@ -92,8 +105,11 @@ un subconjunto del dataset MinneApple~\cite{hani2020minneapple}.
 \section{Dataset}\label{sec:dataset}
 
 Para el trabajo contamos con 130 imágenes reales de manzanos tomadas en huerto,
-extraídas del dataset MinneApple: 100 forman el
-conjunto de entrenamiento y las 30 restantes el de test. Cada imagen viene
+extraídas del dataset MinneApple~\cite{minneapple2019dataset}: 100 pertenecen
+al conjunto de entrenamiento y 30 al de test. Las configuraciones utilizadas
+establecen un límite de carga de 95 imágenes por conjunto, ordenadas por
+nombre; por tanto, ese límite afecta al entrenamiento, mientras que permite
+cargar las 30 imágenes de test. Cada imagen viene
 acompañada de su máscara de referencia, en la que se marcan en blanco los
 píxeles que pertenecen a una manzana. Lo primero que llama la atención al
 recorrerlas es que no todas las manzanas son iguales: en algunos árboles son
@@ -113,6 +129,13 @@ partir del conjunto de entrenamiento, y el de test se usa solo para medir el
 resultado final, sin ajustar nada en específico para esta prueba. Hacerlo así
 daría un mejor resultado, pero no reflejaría cómo se comportaría el sistema
 en un huerto real.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{imgs/original_images.png}
+\caption{Muestra de cuatro imágenes en RGB del dataset}
+\label{fig:top100}
+\end{figure}
 
 \section{Métricas}\label{sec:metricas}
 
@@ -149,8 +172,7 @@ En cuanto a la métrica principal, denotar el que se ha elegido el IoU puesto qu
 
 Para analizar los errores de forma cualitativa, cada predicción se representa
 coloreando sus píxeles según la categoría a la que pertenecen. Así se ve de un vistazo dónde se
-equivoca el sistema: los falsos positivos suelen aparecer en hojas iluminadas o
-en el suelo, y los falsos negativos en los bordes y en las zonas en sombra de
+equivoca el sistema: los falsos positivos suelen aparecer en manzanas de árboles del fondo o en el suelo y áreas con colores semejantes, y los falsos negativos en los bordes y en las zonas en sombra de
 las manzanas.
 
 \begin{figure}[htbp]
@@ -159,6 +181,7 @@ las manzanas.
     \includegraphics[width=\linewidth]{metricas_ejemplo.png}
   \end{minipage}%
   \hspace{1.2em}%
+  \caption{Visualización de la máscara original comparada con la generada}
   \begin{minipage}{0.3\textwidth}
     \small
     \renewcommand{\arraystretch}{1.6}
@@ -238,9 +261,11 @@ probabilidades de pertenencia. Se incorpora para estudiar si esa flexibilidad
 ayuda a separar fruta y fondo cuando sus colores se solapan. También existe
 una implementación de watershed con marcadores obtenidos por umbralización y
 transformada de distancia. Su motivación es introducir información espacial,
-aunque depende de disponer de marcadores iniciales adecuados. Ambos métodos
-quedan como alternativas de estudio; no aparecen en los YAML finales de la
-carpeta principal de configuraciones.
+aunque depende de disponer de marcadores iniciales adecuados. GMM se incluye
+en dos configuraciones de la rama exploratoria. Watershed queda como
+alternativa implementada, pero no forma parte de las configuraciones
+evaluadas en las tablas finales. Las propuestas G1, G2, G3 y O1 utilizan
+K-means en ambas ramas.
 
 La morfología utiliza elementos estructurantes elípticos. La dilatación amplía
 las regiones detectadas y puede recuperar bordes perdidos; el cierre rellena
@@ -253,14 +278,29 @@ no garantiza un mayor solapamiento con la referencia.
 
 \subsection{Rama experimental guiada por los notebooks}
 
-El recorrido experimental comienza en \texttt{project\_base.ipynb}, donde se visualizan
+El recorrido experimental comienza en \texttt{project\_basic.ipynb}, donde se visualizan
 imágenes, máscaras, canales e histogramas, y se prueban intervalos para poder separar
 las manzanas del cielo y de la vegetación adyacente. Dicha  exploración es la que acontece en la formulación de  reglas específicas para la identificación de manzanas verdes y rojas, en lugar de buscar un único criterio de resolución extensible a la totalidad del conjunto.
 
-En cuanto a la limpieza de la imagen para facilitar la tarea de detección, localizar el que su esqueleto se presenta de forma básica en \texttt{noise\_removal.ipynb} y se particulariza en el desarrollo del flujo principal proyectado en \texttt{project\_base.ipynb}. Respecto a la funcionalidad concreta que en  del pipeline se integra,  enunciar el que  combina un gaussiano suave de $3\times3$, con $\sigma=0{,}5$, y un filtro bilateral. De manera posterior,  construye máscaras en HSV para excluir cielo, parte de la vegetación y zonas marrones asociadas al suelo o la madera. A su vez, también se preconiza la protección de  tonos próximos a
+En cuanto a la limpieza de la imagen para facilitar la tarea de detección, localizar el que su esqueleto se presenta de forma básica en \texttt{noise\_removal\_base.ipynb} y se particulariza en el desarrollo del flujo principal proyectado en \texttt{project\_base.ipynb}. Respecto a la funcionalidad concreta que en  del pipeline se integra,  enunciar el que  combina un gaussiano suave de $3\times3$, con $\sigma=0{,}5$, y un filtro bilateral. De manera posterior,  construye máscaras en HSV para excluir cielo, parte de la vegetación y zonas marrones asociadas al suelo o la madera. A su vez, también se preconiza la protección de  tonos próximos a
 regiones amarillentas y rojizas con objeto de  reducir la eliminación de fruta; incluyendo a su vez la exclusión de vegetación y zonas marrones mediante apertura. Finalmente, y bajo la disposición de la labor posterior de segmentación, los píxeles que no superen el proceso de filtrado expuesto serán mitigados o puestos a cero.
 
-Consecuentemente, el proceso de denoising  auna una voluntad de suavizado junto con la necesidad de reducir la carga semántica que al entorno viene asociada, facilitando así la consecución del objetivo de negocio perseguido. Sin embargo, es un proceso que ha de tener  en la cautela su premisa esencial, puesto que una eliminación espuria de una posible manzana supondría de su eximición del derecho a ser tratada durante la fase de segmentación. Fundados pues bajo dicho condicionante, y tal y como se ha demostrado en la metodología procedimental conducida sobre el notebook principal, todo tipo de preprocesamiento o agente de filtrado ejercido ha sido acompañado junto con una evaluación de la pérdida de manzanas en términos del porcentaje de píxeles de estas que eran arrastrados por esa supresión, esto es, el recall.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{imgs/noise_removal_test_pos000.png}
+\caption{Muestra proceso de denoising en imagen RGB}
+\label{fig:top100}
+\end{figure}
+
+
+
+El denoising combina el suavizado de la imagen con la exclusión de parte del
+entorno. Esa exclusión debe ser conservadora: si elimina píxeles de manzana,
+dificulta su detección posterior. Por ello, en el notebook se compara la
+máscara de conservación con la referencia para medir qué proporción de fruta
+se mantiene. El recall expresa la fracción de píxeles de manzana conservados;
+la pérdida de fruta corresponde a su complementario, $1-\text{recall}$.
 
 
 Tal y como se encuentra  planteado el flujo experimental empírico, se dispone el que su objetivo último sea la localización de regiones dentro del espectro cromático considerado que sean hábiles en el ejercicio de la labor de separación dispuesta. Fruto de dicha búsqueda, se localizó la convergencia en CIELAB como espacio seleccionado y sobre que se definieron las regiones específicas sobre que las distintas clases de manzanas podrían llegar a estar ubicadas. En el caso de las verdes, se ubicó una región cercana a 190 sobre el canal $b$, mientras que la exploración de las rojas respondió a valores de $a$ alrededor de 140. Dichos puntos serán los que funden tanto una segmentación directa vía umbralización global, como la  disposición de una heurística sobre que poder decodificar los grupos generados por las labores de clustering ejercidas en base a los modelos planteados.
@@ -271,10 +311,17 @@ Tal y como se encuentra  planteado el flujo experimental empírico, se dispone e
 Guardando cierta distancia con la primera, la metodología empleada para la exploración de GMM fue prácticamente idéntica. Sin embargo, y gracias a la secuencialidad con que se ejerció el proceso, se notó la existencia de ciertas regiones de interés que, dado el inductive bias que la minimización del $\textbf{WCSS}$ imponía sobre la morfología de los clusters en K-Means, no era posible cubrir o alcanzar al ejercer el hard-decoding en base a la heurística provista por los puntos aproximados obtenidos para cada tipo de manzanas durante el estudio previo. Consecuentemente, la principal aportación de GMM fue el tratar de llenar dicho gap y proveer una mayor flexibilidad en lo que a la disposición de formas refiere.  Además, y fruto del colapso de las gaussianas propuestas como centroides, en el ajuste de la rama empírica se propuso una heurística de inicialización de los clusters provista por el empleo de K-Means, disponiendo así de una base formal sobre que GMM podría trabajar adecuadamente.
 
 
+ \begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{imgs/03_clustering_k4_t180.png}
+\caption{Inspeccción de clustering en AB sobre LAB con decoding sobre B}
+\label{fig:top100}
+\end{figure}
 
 
 
 
+\newpage
 \subsection{Rama experimental de búsqueda automática}
 
 La segunda rama sustituye la parte del ajuste manual por una búsqueda
@@ -416,17 +463,21 @@ conjunto de test, que no interviene en ninguna de las dos fases.
 
 Del mismo modo que existen dos vertientes experimentales, lo propio se extiende a la gestión de las configuraciones compositivas del pipeline, esto es, se localiza un subset dispuesto para aquellas fruto del análisis empírico manual y otro para las provenientes del ejercicio del tuning de parámetros.
 
-Respecto a las primeras, se encuentra un total de 6 parametrizaciones que surgen como fruto de un enfoque mixto en que se combinaron los métodos de Machine Learning y la umbralización global ejercida en base al conocimiento empírico adquirido; integradas en ocasiones junto con operaciones morfológicas como la dilatación o el cierre, siendo esta última un proceso secuencial de  erosión y posterior dilatación. Sea pues el siguiente listado esencial:
+Respecto a las primeras, se encuentra un total de 6 parametrizaciones que surgen como fruto de un enfoque mixto en que se combinaron los métodos de Machine Learning y la umbralización global ejercida en base al conocimiento empírico adquirido; integradas en ocasiones junto con operaciones morfológicas como la dilatación o el cierre, siendo esta última una dilatación seguida de una erosión. Sea pues el siguiente listado esencial:
 
 \begin{itemize}
 
 \item{\textbf{Configuraciones basadas en KMeans}}
 
-Son aquellas en las que el proceso de KMeans desempeña un papel fundamental dentro de la bifurcación correspondiente a las manzanas verdes. La segmentación se lleva a cabo mediante la aplicación de un thresholding sobre el canal B del espacio de color LAB, tomando como referencia los clústeres previamente obtenidos a partir del espacio de características bidimensional definido por los canales A y B.
+En estas configuraciones, K-means agrupa los píxeles de la rama verde en el
+espacio bidimensional formado por los canales $a$ y $b$ de CIELAB. Después se
+seleccionan como manzana los grupos cuyo centro supera el valor mínimo
+establecido en el canal $b$. La máscara incluye todos los píxeles asignados
+a esos grupos.
 
 Respecto a la otra de las vertientes, esto es, la de las manzanas rojas, se confió en el ejercicio de una umbralización global sobre el canal A de LAB de acuerdo con los límites o thresholds obtenidos de manera empírica para dicha tarea.
 
-Lo que realmente generó un pivotaje real, y en base al cual se construyeron 4 de las 6 combinaciones, fue la inclusión y la variación del kernel de la operación de dilatación dispuesta en la decodificación de las manzanas rojas,  tratando  esto último de rellenar los posibles huecos producidos por la supresión de píxeles afectados por la sobrexposición durante el preprocesado. A su vez, y con objeto de romper un poco con la dinámica impuesta, se dispuso una última configuración que se concretó en la clusterización de la rama relativa a las manzanas rojas sobre el canal A en el espacio de características AB construido sobre LAB, mientras que sobre las verdes se aplicó una umbralización de acuerdo con los valores empíricamente conformados.
+Lo que realmente generó un pivotaje real, y en base al cual se construyeron 3 de las 6 combinaciones, fue la inclusión y la variación del kernel de la operación de dilatación dispuesta en la decodificación de las manzanas rojas,  tratando  esto último de rellenar los posibles huecos producidos por la supresión de píxeles afectados por la sobrexposición durante el preprocesado. A su vez, y con objeto de romper un poco con la dinámica impuesta, se dispuso una última configuración que se concretó en la clusterización de la rama relativa a las manzanas rojas sobre el canal A en el espacio de características AB construido sobre LAB, mientras que sobre las verdes se aplicó una umbralización de acuerdo con los valores empíricamente conformados.
 
 \item{\textbf{Configuraciones basadas en GMM}}
 
@@ -495,7 +546,7 @@ Dispuestas las distintas configuraciones, cabe atender a un análisis tanto mét
 
 \subsection{Sobre la rama exploratoria}
 
-Dada la naturaleza exploratoria del análisis acontecido, existe una  probabilidad considerable de que la secuencia de decisiones tomadas  haya actuado como un agente limitante o cota superior del rendimiento alcanzable en términos de la métrica  principal de evaluación. Dicho de otra manera, la composición o morfología concreta que el pipeline ha adoptado restringe el espacio de resultados a un subconjunto de la función de score sobre que no tenemos conocimiento acerca de su optimalidad.
+La rama exploratoria recoge las combinaciones que fuimos seleccionando a partir de las observaciones en entrenamiento. Ese recorrido permite justificar cada decisión, pero deja otras alternativas sin probar. Los resultados comparan las configuraciones seleccionadas y no demuestran que se haya encontrado la mejor combinación posible.
 
 \begin{table}[htbp]
 \centering
@@ -507,12 +558,12 @@ Dada la naturaleza exploratoria del análisis acontecido, existe una  probabilid
 \toprule
 Configuración & Kernel & Precisión & Recall & $F_1$ & IoU \\
 \midrule
-KMEANS RAW & $0\times0$ & 0.702 & 0.467 & 0.528 & 0.374\\
-KMEANS DILATION & $5\times5$ & 0.606 & 0.608 & 0.569 & 0.407\\
-KMEANS DILATION & $7\times7$ & 0.560 & 0.655 & 0.565 & 0.402\\
+KMEANS RAW & $0\times0$ & 0.702 & 0.467 & 0.528 &0.374\\
+KMEANS DILATION & $5\times5$ & 0.606 & 0.608 &  \textbf{0.569} &  \textbf{0.407}\\
+KMEANS DILATION & $7\times7$ & 0.560 &  \textbf{0.655} & 0.565 & 0.402\\
 KMEANS REVERSE RAW & $5\times5$ & 0.446 & 0.626 & 0.453 & 0.317\\
 GMM GREEN THRESH & $0\times0$ & 0.341 & 0.422 & 0.297 & 0.194\\
-GMM RED THRESH & $0\times0$ & 0.712 & 0.414 & 0.484 & 0.338\\
+GMM RED THRESH & $0\times0$ &  \textbf{0.712} & 0.414 & 0.484 & 0.338\\
 \bottomrule
 \end{tabular}
 
@@ -523,12 +574,10 @@ GMM RED THRESH & $0\times0$ & 0.712 & 0.414 & 0.484 & 0.338\\
 \end{threeparttable}
 \end{table}
 
-Dicho esto, y tal y como se puede localizar en la tabla, existen divergencias significativas entre las diferentes configuraciones evaluadas. En el caso de las configuraciones que integran KMeans, se expone la presencia de un  incremento del recall provisto por la aplicación de la operación de dilatación, hecho el cual queda patente en la comparativa de la configuración raw  (0.467) respecto a aquellas que toman valores crecientes de kernel (0.606, 0.560). Sin embargo, dicho incremento auspicia un decremento de la precisión, dejando patente pues que el rellenado de esas regiones circulares  que se habían converido en anillos supone a su vez la posible introducción de falsos positivos en el proceso. Dicho esto, cabe destacar que la configuración que se sirve de un kernel de 5x5  proporciona los mejores resultados, no solo a nivel de KMeans, sino de todo el conjunto considerado. Expone tanto el mejor equilibrio entre precesión y recall (0.569) como el mayor grado de solape entre la superficie de interés y la predicha (0.407). De esta manera, se denota el que esa tendencia incremental de la calidad no sea un proceso lineal al aumento del tamaño del kernel de dilatación.
 
+Dicho esto, y tal y como se puede observar en la tabla, existen divergencias significativas entre las diferentes configuraciones evaluadas. En el caso de aquellas que integran KMeans, se aprecia un incremento del recall asociado a la aplicación de la operación de dilatación. Este hecho queda patente en la comparativa de la configuración *RAW* (0.467) respecto a aquellas que toman valores crecientes de kernel (0.608, 0.655). Sin embargo, dicho incremento auspicia un decremento de la precisión, dejando patente que el rellenado de esas regiones circulares que previamente se habían convertido en anillos supone, a su vez, la posible introducción de falsos positivos en el proceso. Dicho esto, cabe destacar que la configuración que se sirve de un kernel de $5\times5$ proporciona los mejores resultados, no solo a nivel de KMeans, sino también considerando el conjunto completo de alternativas evaluadas. Presenta tanto el mejor equilibrio entre precisión y recall ($F_1=0.569$) como el mayor grado de solapamiento entre la superficie de interés y la predicha ($IoU=0.407$). De esta manera, se pone de manifiesto que la tendencia incremental de la calidad de la segmentación no sigue un comportamiento lineal respecto al aumento del tamaño del kernel de dilatación.
 
-Por otro lado, y en lo que respecta a las parametrizaciones que integran GMM como método de segmentación, se localiza un rendimiento que, de manera generalizada, es significativamente inferior al planteado por el grupo anterior de configuraciones. De manera concreta, la aplicación conjunta de GMM sobre las manzanas rojas y la segmentación global sobre las  verdes sucede en el desempeño más pobre de todos los presentados. Si bien la situación mejora significativamente si se invierte la dirección del planteamiento de segmentación,
-
-
+Por otro lado, y en lo que respecta a las parametrizaciones que integran GMM como método de segmentación, se observa un rendimiento que, de manera generalizada, es significativamente inferior al planteado por el grupo anterior de configuraciones. De manera concreta, la aplicación de GMM sobre las manzanas rojas y la segmentación mediante umbralización sobre las verdes deriva en el desempeño más pobre de todas las alternativas presentadas. Si bien la situación mejora significativamente al invertir la distribución de los métodos de segmentación, la calidad global obtenida continúa estando por debajo de la alcanzada mediante KMeans. Finalmente, la aplicación de umbralización sobre las manzanas verdes y KMeans sobre las rojas deriva en una segmentación más permisiva, pero que rompe el equilibrio reflejado por el $F_1$ al introducir una mayor cantidad de falsos positivos.
 
 
 \subsection{Sobre la rama automática}\label{sec:disc_auto}
@@ -596,7 +645,6 @@ la configuración de la rama verde.}
 \label{fig:top100}
 \end{figure}
 
-\clearpage
 \paragraph{Configuraciones finales.}
 \begin{itemize}
 \item[$\cdot$] En entrenamiento las cuatro configuraciones quedan prácticamente
@@ -610,6 +658,12 @@ búsqueda, así que su ventaja de milésimas se debe a ese subconjunto y no a un
 regla más general: sobreajusta el conjunto de entrenamiento y por eso no
 generaliza mejor en test. La configuración más robusta es, por tanto, G1, la
 mejor del grid search.
+\item[$\cdot$] La configuración final seleccionada de la rama automática es,
+por tanto, G1: K-means en ambas ramas, con mediana de $5\times5$ y cierre de
+$21\times21$ en la verde y eliminación del entorno y dilatación de $5\times5$
+en la roja. En test alcanza una precisión de $0{,}664$, un recall de $0{,}560$,
+una $F_1$ de $0{,}586$ y una IoU de $0{,}423$, por encima de la mejor
+configuración exploratoria ($0{,}407$, tabla~\ref{tab:exploratoria}).
 \end{itemize}
 
 \begin{table}[!h]
@@ -628,28 +682,6 @@ O1 & \textbf{0,509} & 0,375 \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-\subsection{Observaciones del estudio exploratorio}
-
-Los histogramas y las pruebas de segmentación muestran por qué la luminosidad
-por sí sola resulta insuficiente. Las zonas claras del cielo y las hojas
-iluminadas pueden ocupar rangos similares a los de las manzanas verdes; las
-rojas, por su parte, no destacan necesariamente por brillo. El estudio en RGB
-sirve para localizar estas ambigüedades, mientras que los canales cromáticos
-de Lab y YCrCb permiten construir criterios más específicos.
-
-En una prueba inicial de exclusión del cielo, la tabla del notebook
-\texttt{project.ipynb} recoge pérdidas medias de píxeles de manzana de 0,002
-para el intervalo estudiado en H y de 0,014 para el de S. Son medidas de pérdida
-de fruta durante el filtrado, no valores de IoU de la segmentación final.
-Su utilidad es advertir que eliminar fondo también puede eliminar parte del
-objetivo, y que ese coste debe medirse antes de añadir más exclusiones.
-
-El mismo notebook documenta una alternativa que no se incorpora como solución
-general: utilizar el brillo para limpiar la extracción de verdes. Aunque
-ayudaba en esas imágenes, al combinarla con la extracción de rojas se
-introducían falsas detecciones que anulaban parte del beneficio. Esto justifica
-evaluar la unión de las máscaras y no decidir a partir de una sola rama.
 
 
 \subsection{Comparación de las dos ramas experimentales}
@@ -813,3 +845,4 @@ Knowledge Discovery and Data Mining, 2623--2631 (2019).
 \end{thebibliography}
 
 \end{document}
+
