@@ -1,1 +1,3 @@
-from .visualize import Visualize
+from .visualize import Visualizations
+
+Visualize = Visualizations

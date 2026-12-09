@@ -116,7 +116,7 @@ class Metrics:
         # Compute precision (tp)/(tp + fp)
         precision = np.divide(tp, tp + fp, out = storage.copy(), where = (tp + fp)!=0 )
 
-        # Compute precision (tp)/(tp   + fp)
+        # Compute recall: tp / (tp + fn)
         recall = np.divide(tp, tp + fn, out = storage.copy(), where = (tp + fn)!=0 )
 
 
@@ -214,22 +214,36 @@ class Metrics:
  
         """
 
-        # Solve types 
-        if isinstance(predictions, np.ndarray):
-            if len(predictions.shape)==2:
-                predictions = predictions[None,:,:]
-        else:
-            predictions = np.array(predictions)
-        if isinstance(masks, np.ndarray):
-            if len(masks.shape)==3:
-                masks = masks[None,:,:, :]
-                
-        else:
-            masks = np.array(masks)
-    
-        # Normalize masks  
+        predictions = np.asarray(predictions)
+        masks = np.asarray(masks)
+
+        # Add the batch dimension to a single grayscale prediction.
+        if predictions.ndim == 2:
+            predictions = predictions[None, ...]
+
+        # Accept single grayscale masks, grayscale batches and color masks.
+        if masks.ndim == 2:
+            masks = masks[None, ...]
+        elif (
+            masks.ndim == 3
+            and predictions.ndim == 3
+            and predictions.shape[0] == 1
+            and masks.shape != predictions.shape
+            and masks.shape[:2] == predictions.shape[1:]
+            and masks.shape[-1] in (1, 3, 4)
+        ):
+            masks = masks[None, ...]
+
         preds = self.normalize(predictions)
         gts = self.normalize(masks)
+
+        if preds.ndim != 3 or gts.ndim != 3 or preds.shape != gts.shape:
+            raise ValueError(
+                f"Incompatible mask shapes: {preds.shape} and {gts.shape}"
+            )
+
+        if preds.shape[0] == 0:
+            raise ValueError("Cannot evaluate an empty batch")
 
     
         # Info prints

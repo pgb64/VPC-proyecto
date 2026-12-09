@@ -21,7 +21,7 @@ class Postprocessing():
         # Copy input image
         outputs = [img.copy() for img in x]
 
-        # Iterate over preprocessing operations
+        # Iterate over postprocessing operations
         for operation, params_list in configs.items():
 
             # Info print
@@ -30,7 +30,7 @@ class Postprocessing():
             # Check operation
             if operation not in self.operations:
                 raise ValueError(
-                    f"Unknown preprocessing operation: {operation}"
+                    f"Unknown postprocessing operation: {operation}"
                 )
 
             # Retrieve function

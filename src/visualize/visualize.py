@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 
 class Visualizations():
 
+    @staticmethod
     def show_images(imgs:list[np.ndarray], other_images:list[np.ndarray] = None, config:dict = {}, title:str = None, labels:list[str] = None)->None:
         """  
         Function aimed to display images 
@@ -55,10 +56,20 @@ class Visualizations():
                 # Plot 
                 axis[i, 1].imshow(other_image)
                 axis[i, 1].set_axis_off()
-        # Enhance gen plot
-        plt.tight_layout()
+        if labels is not None:
+            if len(labels) != n:
+                raise ValueError("labels must contain one label per input image")
+            for i, label in enumerate(labels):
+                axis[i, 0].set_title(label)
+
+        if title is not None:
+            fig.suptitle(title)
+            fig.tight_layout(rect=(0, 0, 1, 0.95))
+        else:
+            fig.tight_layout()
 
 
+    @staticmethod
     def histo(data:np.ndarray, config:dict)->None:
         """  
             Function aimed to plot 

@@ -46,7 +46,7 @@ class Morfo(BasePP):
             case "closing":
                 output = cv.morphologyEx(src = src, op = cv.MORPH_CLOSE, kernel = kernel, **config)
             case _:
-                output = cv.erode(src = src, kernel = kernel, **config)
+                raise ValueError(f"Unknown morphological operation: {morfo}")
 
 
         return output

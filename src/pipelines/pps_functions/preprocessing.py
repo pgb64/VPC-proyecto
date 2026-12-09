@@ -1,18 +1,9 @@
 # Define basic imports
 import cv2 as cv
-
-# Define fs imports
-from .base_function import BasePP
-
-
-# Define basic imports
-import cv2 as cv
 import numpy as np
 
 # Fs imports
 from .base_function import BasePP
-
-
 
 
 class SPCSwitch(BasePP):
@@ -108,7 +99,7 @@ class NoiseRemoval(BasePP):
         h, s, v = cv.split(cv.cvtColor(src = smoothed, code =  cv.COLOR_RGB2HSV))
 
 
-        # Detect blue sky and whitish regions connected to the top edge.
+        # Detect blue and bright low-saturation regions using HSV thresholds.
         blue = (h >= 75) & (h <= 135) & (s >= 35) & (v >= 60)
         light = (s < 45) & (v > 190)
         sky = (blue | light)
@@ -124,7 +115,7 @@ class NoiseRemoval(BasePP):
         green = (h >= 40) & (h <= 85) & (s >= 30) & (v >= 35)
         green = self.clean_exclusion(green & ~protect_green)
 
-        # Remove brown regions, such as soil and wood, using adjustable parameters.
+        # Detect brown regions using the fixed HSV thresholds defined below.
         brown_hue_min, brown_hue_max = 5, 25
         brown_sat_min, brown_sat_max = 40, 130
         brown_val_min, brown_val_max = 40, 160

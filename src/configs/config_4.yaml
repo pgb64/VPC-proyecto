@@ -7,7 +7,7 @@ data:
       flags: 256
 pipelines:
 
-    red_apples:
+  red_apples:
     prepro_config:
       noise_removal: {}
       color_conversion:

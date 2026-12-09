@@ -31,7 +31,12 @@ parser.add_argument(
         )
 
 
-parser.add_argument("--trials", type=int, default=100)
+parser.add_argument(
+    "--trials",
+    type=int,
+    default=None,
+    help="Override the number of trials defined in the Optuna YAML",
+)
 parser.add_argument(
         "--optuna_config",
         help = 'Optuna Search Config',
@@ -58,6 +63,7 @@ if mode == "tune":
     tuner = Optuna(
         params = {
             "optuna_config": optuna_config,
+            "trials": args.trials,
             "config": loaded_config            
         }
 

@@ -143,7 +143,7 @@ class Orchestrer():
             # Get the mask
             masks = [predictions[key][i]>0 for key in predictions.keys()]
             # Merge the masks
-            merged = np.logical_or(*masks)
+            merged = np.logical_or.reduce(masks)
             # Store merged
             merged_list.append(merged)
         return merged_list

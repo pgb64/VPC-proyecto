@@ -73,18 +73,17 @@ class KMeans(BasePP):
         criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 50, 0.5)
         inertia, labels, centers = cv.kmeans(features, k, None, criteria, 10, cv.KMEANS_PP_CENTERS)
 
-        # Keep pixels considered as apple -> index in the specified channel (study knowledge)
+        # Select apple clusters and invert the boolean mask if requested.
         mask = centers[labels.ravel(), col] >= min_center
-        if params.get('inverse', False):
-            return ~mask.reshape(src.shape[:2]).astype(np.uint8) * 255
+        if params.get("inverse", False):
+            mask = ~mask
 
-        # Check debug mode
-        debug_flag = params.get("debug", False)
-        if debug_flag is True:
-            return inertia, features, labels, centers, mask.reshape(src.shape[:2]).astype(np.uint8) * 255
+        output = mask.reshape(src.shape[:2]).astype(np.uint8) * 255
 
-        return mask.reshape(src.shape[:2]).astype(np.uint8) * 255
+        if params.get("debug", False):
+            return inertia, features, labels, centers, output
 
+        return output
 
 
 class GMM(BasePP):
@@ -203,19 +202,17 @@ class GMM(BasePP):
         labels = self.posterior(x = x, weights = weights, means = means, var = var).argmax(axis = 1)
 
 
-        # Mark apple-like means
+        # Select apple components and invert the boolean mask if requested.
         mask = means[labels, col] >= min_center
+        if params.get("inverse", False):
+            mask = ~mask
 
-        # Switch debug mode
-        if params.get('debug') is True:
-            return x, labels, means, mask.reshape(src.shape[:2]).astype(np.uint8) * 255
+        output = mask.reshape(src.shape[:2]).astype(np.uint8) * 255
 
-        if params.get('inverse', False):
-            return ~mask.reshape(src.shape[:2]).astype(np.uint8) * 255
-        
+        if params.get("debug", False):
+            return x, labels, means, output
 
-        return mask.reshape(src.shape[:2]).astype(np.uint8) * 255
-
+        return output
 
 
 class Watershed(BasePP):
