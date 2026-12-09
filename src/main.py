@@ -48,7 +48,7 @@ optuna_config = args.optuna_config
 #  CONDUCTING PROCESS
 # 1. Build the YAML path
 composed_name = f'config_{config}.yaml'
-path = DataLoading.create_path(c_name = [base_path, composed_name])
+path = config if config.endswith('.yaml') else DataLoading.create_path(c_name = [base_path, composed_name])
 
 # 2. Load confing
 loaded_config = DataLoading.load_yaml(path = path)

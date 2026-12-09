@@ -29,6 +29,17 @@
 \thispagestyle{plain}
 
 \begin{abstract}
+Se estudia la segmentación de manzanas en imágenes de huerto mediante técnicas
+clásicas de visión por computador. El trabajo sigue dos ramas experimentales:
+una exploración mediante notebooks, que combina análisis de color, eliminación
+conservadora del entorno, umbralización y clustering; y una búsqueda automática
+con Optuna, que ajusta umbrales y morfología sin aplicar esa eliminación previa.
+Ambas utilizan una arquitectura configurable con ramas para manzanas verdes y
+rojas, cuyas máscaras se fusionan antes de evaluarse. Los experimentos permiten
+analizar el compromiso entre falsas detecciones y fruta perdida, así como el
+papel del preprocesado y de las operaciones morfológicas. Se presentan las
+configuraciones obtenidas y las observaciones respaldadas por los resultados
+conservados, distinguiendo las pruebas exploratorias de la evaluación global.
 \end{abstract}
 
 \section{Introducción}\label{sec:intro}
@@ -155,11 +166,467 @@ las manzanas.
 
 \section{Arquitectura}\label{sec:arquitectura}
 
+\subsection{Flujo de procesamiento}
+
+La implementación separa la carga de datos, la ejecución de los métodos y la
+evaluación. El punto de entrada, \texttt{main.py}, recibe una configuración YAML
+y un modo de ejecución: entrenamiento, test o ajuste automático. El orquestador
+carga las imágenes y sus máscaras, ejecuta las ramas definidas y combina sus
+predicciones. Los métodos y sus parámetros se declaran en la configuración,
+por lo que cambiar un umbral o comparar dos combinaciones no requiere modificar
+las funciones de procesamiento.
+
+Cada rama contiene tres etapas. El preprocesado prepara la imagen mediante
+filtrado, conversión de color y selección de canales. La segmentación produce
+una máscara binaria. El postprocesado aplica operaciones morfológicas sobre
+esa máscara. Las etapas se ejecutan en el orden declarado, lo que permite
+comparar métodos dentro de una misma estructura.
+
+Se emplean normalmente dos ramas, especializadas en verdes y rojas. Su fusión
+se expresa como
+\[
+ M(x,y)=M_{\mathrm{verde}}(x,y)\lor M_{\mathrm{roja}}(x,y).
+\]
+Un píxel se acepta si lo propone cualquiera de ellas. Esto permite recuperar
+fruta de ambos colores, aunque también acumula los falsos positivos de las dos
+ramas. Por eso cada método se analiza tanto por separado como dentro de la
+combinación. La máscara final se compara con la referencia mediante las métricas
+de la sección~\ref{sec:metricas}, y se pueden guardar el resumen numérico y las
+imágenes coloreadas de errores.
+
+\subsection{Métodos disponibles y motivación}
+
+El análisis de color parte de RGB y explora HSV, CIELAB y YCrCb. HSV facilita
+formular reglas sobre tono, saturación y brillo para excluir parte del entorno.
+CIELAB permite estudiar la componente de luminosidad por separado de los ejes
+cromáticos $a$ y $b$; en los experimentos, estos últimos proporcionan criterios
+útiles para distinguir tonos rojizos y amarillentos. YCrCb ofrece otra
+separación entre luminancia y crominancia, utilizada como alternativa para el
+clustering. Esta separación no elimina la dependencia de la iluminación, pero
+permite evitar que toda la decisión dependa del brillo.
+
+La umbralización constituye la referencia más sencilla: se marca como fruta un
+píxel cuyo valor en el canal seleccionado supera un umbral. Es rápida y permite
+interpretar cada decisión, aunque un mismo valor puede corresponder tanto a una
+manzana como a una hoja iluminada. Los umbrales empleados corresponden a la
+codificación de los canales de OpenCV sobre imágenes de 8 bits.
+
+K-means agrupa los píxeles por proximidad en los canales elegidos. Para un
+vector de color $\mathbf{z}_i$, busca centros que reduzcan
+\[
+ \sum_i \min_{j\in\{1,\ldots,K\}}
+ \lVert\mathbf{z}_i-\boldsymbol{\mu}_j\rVert^2.
+\]
+El agrupamiento se calcula en cada imagen. Los grupos no tienen una etiqueta
+semántica fija: después se seleccionan como manzana aquellos cuyo centro cumple
+un criterio cromático obtenido del estudio de histogramas. Así, la distribución
+de cada imagen determina los grupos, mientras que el conocimiento experimental
+determina cuáles se conservan. Se evita depender del número arbitrario que
+K-means asigna a cada grupo.
+
+Como extensión se implementa un modelo de mezclas gaussianas (GMM), ajustado
+mediante EM, con covarianzas diagonales e inicialización aleatoria o mediante
+K-means. Permite representar grupos con distinta dispersión y asignar
+probabilidades de pertenencia. Se incorpora para estudiar si esa flexibilidad
+ayuda a separar fruta y fondo cuando sus colores se solapan. También existe
+una implementación de watershed con marcadores obtenidos por umbralización y
+transformada de distancia. Su motivación es introducir información espacial,
+aunque depende de disponer de marcadores iniciales adecuados. Ambos métodos
+quedan como alternativas de estudio; no aparecen en los YAML finales de la
+carpeta principal de configuraciones.
+
+La morfología utiliza elementos estructurantes elípticos. La dilatación amplía
+las regiones detectadas y puede recuperar bordes perdidos; el cierre rellena
+huecos y conecta discontinuidades; la apertura elimina pequeñas detecciones,
+con el riesgo de borrar fruta pequeña. La elección depende del error que se
+quiera corregir y se evalúa sobre la máscara resultante, pues una mejora visual
+no garantiza un mayor solapamiento con la referencia.
+
 \section{Configuraciones}\label{sec:configuraciones}
+
+\subsection{Rama experimental guiada por los notebooks}
+
+El recorrido experimental comienza en \texttt{project\_base.ipynb}, donde se visualizan
+imágenes, máscaras, canales e histogramas, y se prueban intervalos para poder separar
+las manzanas del cielo y de la vegetación adyacente. Dicha  exploración es la que acontece en la formulación de  reglas específicas para la identificación de manzanas verdes y rojas, en lugar de buscar un único criterio de resolución extensible a la totalidad del conjunto.
+
+En cuanto a la limpieza de la imagen para facilitar la tarea de detección, localizar el que su esqueleto se presenta de forma básica en \texttt{noise\_removal.ipynb} y se particulariza en el desarrollo del flujo principal proyectado en \texttt{project\_base.ipynb}. Respecto a la funcionalidad concreta que en  del pipeline se integra,  enunciar el que  combina un gaussiano suave de $3\times3$, con $\sigma=0{,}5$, y un filtro bilateral. De manera posterior,  construye máscaras en HSV para excluir cielo, parte de la vegetación y zonas marrones asociadas al suelo o la madera. A su vez, también se preconiza la protección de  tonos próximos a
+regiones amarillentas y rojizas con objeto de  reducir la eliminación de fruta; incluyendo a su vez la exclusión de vegetación y zonas marrones mediante apertura. Finalmente, y bajo la disposición de la labor posterior de segmentación, los píxeles que no superen el proceso de filtrado expuesto serán mitigados o puestos a cero.
+
+Consecuentemente, el proceso de denoising  auna una voluntad de suavizado junto con la necesidad de reducir la carga semántica que al entorno viene asociada, facilitando así la consecución del objetivo de negocio perseguido. Sin embargo, es un proceso que ha de tener  en la cautela su premisa esencial, puesto que una eliminación espuria de una posible manzana supondría de su eximición del derecho a ser tratada durante la fase de segmentación. Fundados pues bajo dicho condicionante, y tal y como se ha demostrado en la metodología procedimental conducida sobre el notebook principal, todo tipo de preprocesamiento o agente de filtrado ejercido ha sido acompañado junto con una evaluación de la pérdida de manzanas en términos del porcentaje de píxeles de estas que eran arrastrados por esa supresión, esto es, el recall.
+
+
+Tal y como se encuentra  planteado el flujo experimental empírico, se dispone el que su objetivo último sea la localización de regiones dentro del espectro cromático considerado que sean hábiles en el ejercicio de la labor de separación dispuesta. Fruto de dicha búsqueda, se localizó la convergencia en CIELAB como espacio seleccionado y sobre que se definieron las regiones específicas sobre que las distintas clases de manzanas podrían llegar a estar ubicadas. En el caso de las verdes, se ubicó una región cercana a 190 sobre el canal $b$, mientras que la exploración de las rojas respondió a valores de $a$ alrededor de 140. Dichos puntos serán los que funden tanto una segmentación directa vía umbralización global, como la  disposición de una heurística sobre que poder decodificar los grupos generados por las labores de clustering ejercidas en base a los modelos planteados.
+
+
+ De manera relativa a estas últimas, notar el que fueron sometidas  a una labor exploratoria fundada en base a los descubrimientos básicos ejercidos sobre el espacio LAB. Respecto a K-Means (recogida en \texttt{seg\_kmeans.ipynb}), se dispuso una metodología de evaluación que tuvo una vertiente tanto cualitativa como cuantitativa. Se proveyó pues una inspección inicial del espacio de características de los píxeles de interés, así como una gráfica representativa de la evolución de la compacidad de los clusters generados, dada en base a la progresión de la $\textbf{WCSS}$ y conocida por el nombre de elbow method. Fue pues sobre dicha base conceptual que se ejerció un ajuste empírico apoyado sobre las métrica dispuestas y que acabó por extenderse hacia  los espacios de color HSV e YCrCb.
+
+Guardando cierta distancia con la primera, la metodología empleada para la exploración de GMM fue prácticamente idéntica. Sin embargo, y gracias a la secuencialidad con que se ejerció el proceso, se notó la existencia de ciertas regiones de interés que, dado el inductive bias que la minimización del $\textbf{WCSS}$ imponía sobre la morfología de los clusters en K-Means, no era posible cubrir o alcanzar al ejercer el hard-decoding en base a la heurística provista por los puntos aproximados obtenidos para cada tipo de manzanas durante el estudio previo. Consecuentemente, la principal aportación de GMM fue el tratar de llenar dicho gap y proveer una mayor flexibilidad en lo que a la disposición de formas refiere.  Además, y fruto del colapso de las gaussianas propuestas como centroides, en el ajuste de la rama empírica se propuso una heurística de inicialización de los clusters provista por el empleo de K-Means, disponiendo así de una base formal sobre que GMM podría trabajar adecuadamente.
+
+
+
+
+
+
+\subsection{Rama experimental de búsqueda automática}
+
+La segunda rama sustituye la parte del ajuste manual por una búsqueda
+automática. En lugar de fijar a mano cada umbral u operación, se declara un
+conjunto de configuraciones en ficheros YAML y se evalúan de forma sistemática
+sobre el conjunto de entrenamiento, usando la IoU como criterio. La búsqueda se
+organiza en dos fases:
+
+\begin{itemize}
+\item[\raisebox{0.15ex}{$\scriptstyle\square$}] \textbf{Grid search.}
+El objetivo de esta fase no es encontrar la mejor configuración, sino entender
+qué parte del pipeline influye más en el resultado. Para ello se combinan
+\emph{todas con todas} un número reducido de opciones por etapa, de modo que se
+cubren todas las combinaciones posibles de esas opciones, y se evalúa cada una
+sobre el conjunto de entrenamiento completo. Las opciones se resumen en la
+tabla~\ref{tab:rejilla}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Opciones evaluadas en el grid search para cada rama.}
+\label{tab:rejilla}
+\footnotesize
+\begin{tabular}{@{}l@{\hspace{1.2em}}l@{\hspace{1.2em}}l@{}}
+\toprule
+Etapa & Rama verde & Rama roja \\
+\midrule
+Filtro & Elim. entorno / Mediana $5\times5$ & Elim. entorno / Mediana $5\times5$ \\
+Color & CIELAB, canal $b$ & YCrCb, canal $Cr$ \\
+Segmentación & Umbral $b>187$ / $b>191$ & Umbral $Cr>150$ / $Cr>155$ \\
+ & K-means $k=6$ / $k=7$ & K-means $k=6$ / $k=7$ \\
+Postprocesado & Ninguno / Cierre $21\times21$ & Ninguno / Dilatación $5\times5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \emph{Preprocesado.} Cada rama aplica primero un filtro y después una
+  conversión de color. Se comparan dos filtros: la eliminación del entorno
+  descrita en la sección anterior y un filtro de mediana de $5\times5$, más
+  simple y rápido, que suaviza el ruido sin eliminar regiones. La conversión de
+  color es fija por rama: CIELAB para las verdes, donde el canal $b$ separa los
+  tonos amarillentos, e YCrCb para las rojas, donde el canal $Cr$ separa los
+  tonos rojizos. Cuando el método es una umbralización, se selecciona además
+  ese canal.
+
+  \item \emph{Segmentación.} Se comparan dos familias. La umbralización global
+  marca como manzana los píxeles cuyo valor supera un umbral, con dos valores
+  por rama alrededor de los identificados en la exploración. K-means agrupa los
+  píxeles de cada imagen sobre ese mismo canal y conserva como manzana los
+  grupos cuyo centro supera un valor mínimo (\texttt{min\_center}); se prueban
+  $k=6$ y $k=7$ grupos. Así, ambos métodos usan la misma información de color y
+  la comparación se centra en la forma de decidir. Se exploraron también GMM y
+  watershed, pero su coste es elevado y no superaron a K-means en las pruebas
+  previas, por lo que no se incluyen en el grid.
+
+  \item \emph{Postprocesado.} Las máscaras obtenidas tienden a quedarse cortas:
+  dejan huecos dentro de la fruta y pierden sus bordes. Por ello se compara no
+  aplicar morfología con aplicar un cierre de $21\times21$ en la rama verde,
+  que rellena huecos, y una dilatación de $5\times5$ en la rama roja, que
+  recupera bordes.
+\end{itemize}
+
+Con cuatro métodos, dos filtros y dos postprocesados por rama se obtienen
+$4\times2\times2=16$ pipelines para cada color y $16\times16=256$
+configuraciones completas. Para que la búsqueda sea abordable, cada pipeline
+se ejecuta una sola vez y sus máscaras se reutilizan en todas las
+combinaciones en las que aparece.
+
+\medskip
+\item[\raisebox{0.15ex}{$\scriptstyle\square$}] \textbf{Optuna tuning.}
+El grid search no se usa para quedarse con una única configuración, sino para
+decidir qué partes del pipeline merece la pena seguir ajustando. Su análisis
+por etapas muestra que la rama verde condiciona el resultado mucho más que la
+roja, que el método de segmentación y la morfología son las decisiones con
+mayor efecto y que K-means supera a la umbralización. Con esta información se
+construye el espacio de búsqueda de la segunda fase:
+
+\begin{itemize}
+  \item \emph{Se fija lo que el grid search ya resuelve}: el espacio de color,
+  el canal y el método de segmentación, K-means en ambas ramas.
+  \item \emph{Las opciones que siguen abiertas pasan a ser hiperparámetros.}
+  Las configuraciones más prometedoras solo se diferenciaban en el filtro y la
+  morfología de la rama roja; por ello, en lugar de ajustar cada una por
+  separado, esas alternativas se incorporan como parámetros de un único
+  estudio.
+  \item \emph{Los rangos se centran en la región ganadora y se amplían en la
+  dirección que sugiere el grid search}: como las máscaras tienden a quedarse
+  cortas, se permiten cierres mayores y valores mínimos del centro más bajos.
+\end{itemize}
+
+El resultado son ocho hiperparámetros, recogidos en la tabla~\ref{tab:optuna}:
+el tamaño de la mediana, el número de grupos, el valor mínimo del centro y el
+tamaño del cierre en la rama verde; y el filtro, el número de grupos, el valor
+mínimo del centro y el tamaño de la dilatación en la rama roja. La búsqueda se
+realiza con Optuna~\cite{akiba2019optuna}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Espacio de búsqueda de Optuna.}
+\label{tab:optuna}
+\footnotesize
+\begin{tabular}{@{}l@{\hspace{1.2em}}l@{\hspace{1.2em}}l@{}}
+\toprule
+Rama & Hiperparámetro & Valores \\
+\midrule
+Verde & Mediana & $3$, $5$, $7$ \\
+      & $k$ (K-means) & $5$ a $7$ \\
+      & \texttt{min\_center} ($b$) & $182$ a $198$, paso $2$ \\
+      & Cierre & $15$ a $41$, paso $2$ \\
+\midrule
+Roja  & Filtro & Elim. entorno / Mediana $5\times5$ \\
+      & $k$ (K-means) & $5$ a $7$ \\
+      & \texttt{min\_center} ($Cr$) & $144$ a $156$, paso $2$ \\
+      & Dilatación & Ninguna, $3$, $5$, $7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El espacio resultante contiene unas 190\,000 combinaciones, demasiadas para
+recorrerlas. Optuna emplea el muestreador TPE (\emph{Tree-structured Parzen
+Estimator}), que tras cada prueba separa las configuraciones evaluadas en
+buenas y malas, modela la distribución de los parámetros en cada grupo y
+propone la siguiente donde la proporción entre ambas es mayor. De este modo
+concentra las evaluaciones en las zonas prometedoras. Se realizan 20 pruebas
+con semilla fija. El conjunto de entrenamiento se divide en un 80\,\% para la
+búsqueda y un 20\,\% para validar la configuración elegida, de forma que el
+resultado final no dependa solo de las imágenes con las que se ha ajustado.
+
+Optuna cumple así un papel complementario al del grid search. Mientras este
+solo prueba dos valores por parámetro, Optuna recorre los valores intermedios
+y sus combinaciones con un número reducido de pruebas, permite comprobar si
+queda margen de mejora en la región elegida y proporciona una configuración
+candidata, validada sobre imágenes no usadas en la búsqueda. Esa candidata y
+las mejores configuraciones del grid search se comparan después en el
+conjunto de test, que no interviene en ninguna de las dos fases.
+\end{itemize}
+
+\subsection{Combinaciones seleccionadas}
+
+Del mismo modo que existen dos vertientes experimentales, lo propio se extiende a la gestión de las configuraciones compositivas del pipeline, esto es, se localiza un subset dispuesto para aquellas fruto del análisis empírico y otro para las provenientes del ejercicio del tuning de parámetros.
+
+Respecto a las primeras, se encuentra un total de 6 parametrizaciones que surgen como fruto de un enfoque mixto en que se combinaron los métodos de Machine Learning y la umbralización global ejercida en base al conocimiento empírico adquirido; integradas en ocasiones junto con operaciones morfológicas como la dilatación o el cierre, siendo esta última un proceso secuencial de  erosión y posterior dilatación. Sea pues el siguiente listado esencial:
+
+\begin{itemize}
+
+\item{\textbf{Configuraciones basadas en KMeans}}
+
+Son aquellas en las que el proceso de KMeans desempeña un papel fundamental dentro de la bifurcación correspondiente a las manzanas verdes. La segmentación se lleva a cabo mediante la aplicación de un thresholding sobre el canal B del espacio de color LAB, tomando como referencia los clústeres previamente obtenidos a partir del espacio de características bidimensional definido por los canales A y B.
+
+Respecto a la otra de las vertientes, esto es, la de las manzanas rojas, se confió en el ejercicio de una umbralización global sobre el canal A de LAB de acuerdo con los límites o thresholds obtenidos de manera empírica para dicha tarea.
+
+Lo que realmente generó un pivotaje real, y en base al cual se construyeron 4 de las 6 combinaciones, fue la inclusión y la variación del kernel de la operación de closing dispuesta en la decodificación de las manzanas rojas,  tratando  esto último de rellenar los posibles huecos producidos por la supresión de píxeles afectados por la sobrexposición durante el preprocesado. A su vez, y con objeto de romper un poco con la dinámica impuesta, se dispuso una última configuración que se concretó en la clusterización de la rama relativa a las rojas sobre el canal A en el espacio de características AB construido sobre LAB, mientras que sobre las verdes se aplicó una umbralización de acuerdo con los valores empíricamente conformados.
+
+\item{\textbf{Configuraciones basadas en GMM}}
+
+En cuanto a GMM, simplemente se conformó una pareja de configuraciones que alternó la atribución de clustering y thresholding entre las ramas presentes en nuestro pipeline bicomponente. Respecto al thresholding, fue acorde con lo que previamente había sido explorado y el clustering operó sobre el espacio LAB, empleando LB y decodificando sobre B en el caso de las verdes, mientras que en el  de las rojas el espacio 2D se conformó según AB y se decodificó de acuerdo con A.
+
+
+\end{itemize}
+
+
+Respecto a las segundas, provenientes de la rama de búsqueda automática, se
+seleccionan cuatro configuraciones, resumidas en la
+tabla~\ref{tab:seleccion_auto}. Todas usan K-means sobre un único canal en
+ambas ramas, $b$ de CIELAB para las verdes y $Cr$ de YCrCb para las rojas, ya
+que fue la familia de métodos que mejor se comportó en el grid search.
+
+\begin{table}[!htbp]
+\centering
+\caption{Configuraciones de la rama automática evaluadas en test. KM:
+K-means (número de grupos y valor mínimo del centro); med.: mediana;
+dil.: dilatación; elim.: eliminación del entorno.}
+\label{tab:seleccion_auto}
+\footnotesize
+\begin{tabular}{@{}l@{\hspace{1em}}l@{\hspace{1em}}l@{}}
+\toprule
+Config. & Rama verde ($b$) & Rama roja ($Cr$) \\
+\midrule
+G1 & KM $k=6$, $\geq190$; med.~$5$; cierre~$21$ & KM $k=6$, $\geq150$; elim.; dil.~$5$ \\
+G2 & KM $k=6$, $\geq190$; med.~$5$; cierre~$21$ & KM $k=6$, $\geq150$; med.~$5$; sin morf. \\
+G3 & KM $k=6$, $\geq190$; med.~$5$; cierre~$21$ & KM $k=6$, $\geq150$; med.~$5$; dil.~$5$ \\
+O1 & KM $k=6$, $\geq186$; med.~$5$; cierre~$29$ & KM $k=6$, $\geq154$; elim.; dil.~$5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+
+\item{\textbf{Configuraciones del grid search}}
+
+Son las tres configuraciones con mayor IoU sobre el conjunto de entrenamiento. Comparten la rama verde, que es la que más condiciona el
+resultado: K-means con $k=6$, filtro de mediana de $5\times5$ y cierre de
+$21\times21$. Se diferencian únicamente en el filtro y la morfología de la rama
+roja, cuyo efecto en el grid search fue pequeño. Incluir las tres permite
+comprobar si esas diferencias se mantienen en un conjunto no visto o si se
+deben solo a las imágenes de entrenamiento.
+
+\item{\textbf{Configuración de Optuna}}
+
+Es la mejor configuración encontrada por Optuna sobre el subconjunto de
+búsqueda (O1). Mantiene la estructura de las anteriores, pero ajusta sus
+valores: en la rama verde aumenta el cierre hasta $29\times29$ y reduce el
+valor mínimo del centro, de forma que se aceptan más píxeles y se rellenan más
+huecos, en la línea de lo observado en el grid search, en la rama roja eleva
+ese valor mínimo y conserva la eliminación del entorno y la dilatación de
+$5\times5$. Se incluye para comprobar si el fine tunning aporta una mejora que
+generalice o si solo se adapta a las imágenes con las que se ha buscado.
+
+\end{itemize}
+
+
+
+
 
 \section{Discusión de resultados}\label{sec:discusion}
 
+\subsection{Sobre la rama exploratoria}
+
+
+\begin{table}[htbp]
+\centering
+\caption{Resultados en Test de la rama exploratoria}
+\label{tab:exploratoria}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Operación & Kernel & Precisión & Recall & $F_1$ & IoU \\
+\midrule
+ & -- & 0,874 & 0,493 & 0,627 & 0,417 \\
+KMEANS RAW & $5\times5$ & 0,802 & 0,660 & 0,724 & 0,568 \\
+KMEANS DILATION (5,5) & $8\times8$ & 0,913 & 0,463 & 0,614 & 0,443 \\
+KMEANS DILATION (7,7) & $8\times8$ & 0,913 & 0,463 & 0,614 & 0,443 \\
+KMEANS REVERSE RAW & $8\times8$ & 0,913 & 0,463 & 0,614 & 0,443 \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Observaciones del estudio exploratorio}
+
+Los histogramas y las pruebas de segmentación muestran por qué la luminosidad
+por sí sola resulta insuficiente. Las zonas claras del cielo y las hojas
+iluminadas pueden ocupar rangos similares a los de las manzanas verdes; las
+rojas, por su parte, no destacan necesariamente por brillo. El estudio en RGB
+sirve para localizar estas ambigüedades, mientras que los canales cromáticos
+de Lab y YCrCb permiten construir criterios más específicos.
+
+En una prueba inicial de exclusión del cielo, la tabla del notebook
+\texttt{project.ipynb} recoge pérdidas medias de píxeles de manzana de 0,002
+para el intervalo estudiado en H y de 0,014 para el de S. Son medidas de pérdida
+de fruta durante el filtrado, no valores de IoU de la segmentación final.
+Su utilidad es advertir que eliminar fondo también puede eliminar parte del
+objetivo, y que ese coste debe medirse antes de añadir más exclusiones.
+
+El mismo notebook documenta una alternativa que no se incorpora como solución
+general: utilizar el brillo para limpiar la extracción de verdes. Aunque
+ayudaba en esas imágenes, al combinarla con la extracción de rojas se
+introducían falsas detecciones que anulaban parte del beneficio. Esto justifica
+evaluar la unión de las máscaras y no decidir a partir de una sola rama.
+
+\subsection{Compromiso entre precisión y recuperación}
+
+La tabla~\ref{tab:morfo} reproduce tres comparaciones conservadas en la tabla
+exploratoria de morfología de \texttt{project.ipynb}. Corresponden a esa prueba
+concreta y no a una evaluación global de los YAML finales sobre test.
+
+\begin{table}[htbp]
+\centering
+\caption{Resultados parciales del estudio de morfología del notebook.}
+\label{tab:morfo}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Operación & Kernel & Precisión & Recall & $F_1$ & IoU \\
+\midrule
+Sin morfología & -- & 0,874 & 0,493 & 0,627 & 0,417 \\
+Dilatación & $5\times5$ & 0,802 & 0,660 & 0,724 & 0,568 \\
+Cierre & $8\times8$ & 0,913 & 0,463 & 0,614 & 0,443 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En esta prueba, la dilatación aumenta el recall en 0,167 y la IoU en 0,151,
+a costa de reducir la precisión en 0,072. Es coherente con una máscara inicial
+que deja parte de la fruta sin cubrir: ampliar regiones recupera píxeles reales,
+pero también incorpora fondo. El cierre obtiene mayor precisión y menor recall
+que la referencia. Los resultados justifican comparar operaciones según su
+efecto medido, en lugar de asumir que una máscara más limpia siempre es mejor.
+Tampoco permiten trasladar automáticamente el kernel elegido a otra resolución,
+a otro método de segmentación o a todo el conjunto.
+
+\subsection{Alcance de las dos ramas experimentales}
+
+La exploración manual aporta interpretación: permite relacionar un umbral con
+el color que se pretende detectar y entender qué grupos selecciona K-means.
+El clustering adapta los centros a cada imagen, pero mantiene una regla fija
+para decidir qué centros representan fruta. Por ello sigue siendo sensible al
+solapamiento entre colores del fondo y de las manzanas. GMM amplía las formas
+de agrupación posibles, aunque los experimentos conservados no permiten
+concluir que supere globalmente a las combinaciones seleccionadas.
+
+Optuna permite recorrer sistemáticamente más combinaciones de umbrales y
+morfología. Al prescindir del denoising, conserva píxeles que una exclusión
+previa podría eliminar, pero también deja más fondo disponible para producir
+falsos positivos. Una comparación entre esta rama y la manual combina varios
+factores: cambia el preprocesado y también los parámetros. Para atribuir una
+mejora exclusivamente al denoising haría falta mantener iguales las demás
+etapas y comparar con y sin él.
+
+La selección automática puede adaptarse demasiado al subconjunto utilizado
+por el objetivo, de ahí el interés de la validación interna y de la evaluación
+posterior en test. Asimismo, los métodos de clustering añaden variabilidad por
+su inicialización y un coste iterativo que la umbralización no tiene. No se
+han conservado mediciones de tiempo que permitan cuantificar aquí ese coste.
+
+\subsection{Límites de la evidencia disponible}
+
+La copia del repositorio utilizada para esta memoria conserva configuraciones,
+gráficas y salidas exploratorias de los notebooks, pero no el CSV de resultados
+globales de entrenamiento y test. Por ello, las cifras anteriores se presentan
+con su alcance local: no se asigna una puntuación final a cada configuración ni
+se declara una ganadora entre la rama manual y Optuna. Una comparación global
+requiere ejecutar las configuraciones sobre las mismas imágenes y registrar
+precisión, recall, $F_1$ e IoU, separando validación interna y test.
+
+Hay además una diferencia entre el protocolo de test reservado descrito en la
+sección~\ref{sec:dataset} y el material exploratorio: el notebook de limpieza
+incluye una inspección visual de tres imágenes de test. Esa inspección no
+constituye una evaluación global y limita la afirmación de que el conjunto
+permaneciera completamente sin observar. Para interpretar la generalización
+debe dejarse constancia de este hecho y evitar ajustar nuevos parámetros a
+partir de esas imágenes.
+
 \section{Conclusión}\label{sec:conclusion}
+
+El trabajo construye una solución modular de segmentación clásica y un
+recorrido experimental que conecta la observación de imágenes con decisiones
+concretas de procesamiento. El estudio de canales e histogramas fundamenta los
+umbrales y la selección de grupos de K-means; la limpieza intenta reducir las
+confusiones con el entorno; y la morfología ajusta el compromiso entre recuperar
+fruta y añadir falsas detecciones. La separación entre verdes y rojas permite
+combinar criterios que un único umbral no puede representar bien.
+
+Las dos ramas experimentales ofrecen aportaciones complementarias. Los
+notebooks explican el origen de las reglas y sus limitaciones, mientras que
+Optuna explora automáticamente combinaciones de parámetros sin la exclusión
+previa del entorno de la rama manual. Las pruebas parciales muestran que el
+postprocesado puede mejorar el solapamiento, pero también que una decisión
+beneficiosa para un color puede perjudicar la máscara conjunta. La evaluación
+debe atender a esos efectos y a la diferencia de iluminación entre conjuntos.
+
+Los resultados conservados respaldan estas observaciones, aunque no permiten
+establecer una clasificación final de las configuraciones sobre test. La
+aportación principal es disponer de métodos interpretables, configuraciones
+explícitas y una evaluación común para compararlos. Como continuación, conviene
+completar la comparación global con el mismo conjunto de imágenes, medir el
+coste de ejecución y aislar mediante comparaciones controladas el efecto del
+denoising, del clustering y de la morfología. Así podrá determinarse qué
+combinación ofrece el equilibrio más adecuado para el uso previsto.
 
 \bibliographystyle{splncs04}
 \bibliography{references}

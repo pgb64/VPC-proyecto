@@ -1,0 +1,51 @@
+config_name: G3
+mode: null
+data:
+  img_config:
+    size: 95
+    config:
+      flags: 256
+pipelines:
+  green_apples:
+    prepro_config:
+      median_filter:
+        ksize: 5
+      color_conversion:
+        name: COLOR_RGB2LAB
+    sm_config:
+      kmeans:
+        chs:
+        - 2
+        k: 6
+        select_ch: 2
+        min_center: 190
+    postpro_config:
+      morfo:
+        ksize:
+        - 21
+        - 21
+        op: closing
+        config: {}
+  red_apples:
+    prepro_config:
+      median_filter:
+        ksize: 5
+      color_conversion:
+        name: COLOR_RGB2YCrCb
+    sm_config:
+      kmeans:
+        chs:
+        - 1
+        k: 6
+        select_ch: 1
+        min_center: 150
+    postpro_config:
+      morfo:
+        ksize:
+        - 5
+        - 5
+        op: dilation
+        config: {}
+metrics_config:
+  csv: null
+  save_dir: null

@@ -111,3 +111,33 @@ El número de pruebas lo marca el campo `trials` del YAML de búsqueda (el flag
 valor por defecto apunta a un fichero que ya no existe. Busca los parámetros que maximizan la métrica indicada en el YAML de búsqueda,
 usando solo el conjunto de entrenamiento. La mejor configuración se guarda como
 un YAML nuevo, listo para evaluarse en test.
+
+## Búsqueda de configuraciones (rejilla + Optuna)
+
+Todo se lanza desde `src/`.
+
+1. **Rejilla base.** Genera los YAML en `configs/base/`, evalúa todas las
+   combinaciones en train y guarda las métricas en `results/base.csv`:
+
+   ```bash
+   mkdir -p configs/base
+   echo "config,acc,precision,recall,f1,iou" > results/base.csv
+   python base.py
+   ```
+
+2. **Optuna.** Parte de la mejor config de la rejilla y ajusta sus parámetros.
+   Cada prueba se guarda en `results/optuna.csv`:
+
+   ```bash
+   echo "trial,acc,precision,recall,f1,iou,g_median,g_k,g_min_center,g_closing,r_filter,r_k,r_min_center,r_dilation" > results/optuna.csv
+   python main.py --config configs/optuna/config_base.yaml --mode tune --optuna_config configs/optuna/optuna_base.yaml
+   ```
+
+3. **Finales.** Las elegidas están en `configs/final/` (G1–G3 de la rejilla y
+   O1 de Optuna). Para evaluarlas en test:
+
+   ```bash
+   python main.py --config configs/final/G1.yaml --mode test
+   ```
+
+`--config` acepta tanto el sufijo (`0`) como la ruta a un `.yaml`.

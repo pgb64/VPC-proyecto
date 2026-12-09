@@ -228,3 +228,5 @@ __marimo__/
 src/documentation/*
 !src/documentation/*.tex
 !src/documentation/*.pdf
+!src/documentation/*.bib
+!src/documentation/imgs/

@@ -1,0 +1,72 @@
+# General tuning settings (20 trials ~ 1 h)
+trials: 20
+ratio: 0.8
+seed: 42
+metric: iou
+direction: maximize
+sampler: tpe
+out_path: configs/optuna/config_optuna{i}.yaml
+
+space:
+  # GREEN: median, kmeans k and min_center, closing size
+  - name: g_median
+    path: pipelines.green_apples.prepro_config.median_filter.ksize
+    type: categorical
+    choices: [3, 5, 7]
+
+  - name: g_k
+    path: pipelines.green_apples.sm_config.kmeans.k
+    type: int
+    low: 5
+    high: 7
+
+  - name: g_min_center
+    path: pipelines.green_apples.sm_config.kmeans.min_center
+    type: int
+    low: 182
+    high: 198
+    step: 2
+
+  - name: g_closing
+    path: pipelines.green_apples.postpro_config.morfo.ksize
+    type: int
+    low: 15
+    high: 41
+    step: 2
+    repeat: 2
+
+  # RED: filter, kmeans k and min_center, dilation size (0 = none)
+  - name: r_filter
+    path: pipelines.red_apples.prepro_config
+    type: categorical
+    choices: [ruido, mediana5]
+    on_choice:
+      ruido:
+        - path: pipelines.red_apples.prepro_config
+          value: {noise_removal: {}, color_conversion: {name: COLOR_RGB2YCrCb}}
+      mediana5:
+        - path: pipelines.red_apples.prepro_config
+          value: {median_filter: {ksize: 5}, color_conversion: {name: COLOR_RGB2YCrCb}}
+
+  - name: r_k
+    path: pipelines.red_apples.sm_config.kmeans.k
+    type: int
+    low: 5
+    high: 7
+
+  - name: r_min_center
+    path: pipelines.red_apples.sm_config.kmeans.min_center
+    type: int
+    low: 144
+    high: 156
+    step: 2
+
+  - name: r_dilation
+    path: pipelines.red_apples.postpro_config.morfo.ksize
+    type: categorical
+    choices: [0, 3, 5, 7]
+    repeat: 2
+    on_choice:
+      0:
+        - path: pipelines.red_apples.postpro_config
+          value: {}

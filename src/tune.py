@@ -233,6 +233,10 @@ class Optuna:
         for k, v in res.items():
             trial.set_user_attr(k, v)
 
+        # Append trial (metrics + params) to results/optuna.csv
+        with open("results/optuna.csv", "a") as f:
+            f.write(",".join(str(v) for v in [trial.number, *res.values(), *trial.params.values()]) + "\n")
+
         return res[self.metric]
 
   
