@@ -5,7 +5,6 @@ __pycache__/
 
 # Project folders
 dataset
-src/results/
 # C extensions
 *.so
 

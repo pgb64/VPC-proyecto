@@ -15,11 +15,11 @@ pipelines:
     sm_config:
       kmeans:
         chs: 
-        - 1
+        - 0
         - 2
-        k: 5
-        select_ch: 1
-        min_center: 130
+        k: 6
+        select_ch: 2
+        min_center: 80
   
       
     postpro_config:
