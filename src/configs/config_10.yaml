@@ -1,0 +1,39 @@
+config_name: mock
+mode: null
+data:
+  img_config:
+    size: 95
+    config:
+      flags: 256
+pipelines:
+  green_apples:
+    prepro_config:
+      noise_removal: {}
+      channel_selection:
+        ch: 1
+
+    sm_config:
+      thresholding:
+        thresh: 220
+        maxval: 255
+        type: 0
+
+  red_apples:
+    prepro_config:
+      noise_removal: {}
+      channel_selection:
+        ch: 0
+
+    sm_config:
+      thresholding:
+        thresh: 230
+        maxval: 255
+        type: 0
+
+
+
+      
+
+metrics_config:
+  csv: null
+  save_dir: null
