@@ -1,4 +1,4 @@
-config_name: config_gmm_th_green_gmm_lab_red
+config_name: config_gmm_th_green_lab_red
 mode: null
 data:
   img_config:
