@@ -1,3 +1,0 @@
-gancho: presentacion del problemas y de las soluciones 
-el viaje: pipe, filtros, modelos y métricas -> todo lo que se ha desarrollado a lo largo del proyecto 
-desenlace: ofrecer las soluciones válidas: paquetes: velocidad, calidad, etc
