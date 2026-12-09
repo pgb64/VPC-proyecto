@@ -1,0 +1,51 @@
+config_name: config_gmm_lab_lb_th_red
+mode: null
+data:
+  img_config:
+    size: 95
+    config:
+      flags: 256
+pipelines:
+
+  red_apples:
+    prepro_config:
+      noise_removal: {}
+      color_conversion:
+        name: COLOR_RGB2LAB
+      channel_selection:
+        ch: 1
+
+    sm_config:
+      thresholding:
+        thresh: 140
+        maxval: 255
+        type: 0
+
+  green_apples:
+    prepro_config:
+      noise_removal: {}
+      color_conversion:
+        name: COLOR_RGB2LAB
+
+  
+    sm_config:
+      gmm:
+        chs: 
+        - 0
+        - 2
+        k: 5
+        select_ch: 2
+        min_center: 180
+        basic: False
+
+    postpro_config:
+      morfo:
+        ksize:
+        - 13
+        - 13
+        op: closing
+        config: {}
+
+metrics_config:
+  csv: null
+  save_dir: null
