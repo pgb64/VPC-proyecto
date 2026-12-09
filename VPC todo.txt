@@ -1,3 +1,0 @@
-VPC todo
-
-1. Revisar funciones de masking y compactar
